@@ -7,7 +7,7 @@ def render_login_wall():
     left,right=st.columns([1.2,1],vertical_alignment="center",gap="large")
     with left:
         st.markdown('<div class="eyebrow">AI-ASSISTED TRAINING</div><h1 class="hero-title">Train with intent.<br>Move with feedback.</h1><p class="muted">Track real-time repetitions and get simple form cues for five focused exercises. Build a workout plan and review your progress.</p><div class="feature-pills"><span>5 exercises</span><span>Live pose tracking</span><span>Voice cues</span></div>',unsafe_allow_html=True)
-        st.caption("Camera access is requested only when you start tracking. Video is processed live by the server and is not recorded or stored.")
+        st.caption("Camera access is requested only when you start tracking. Video and pose landmarks are processed in your browser and never sent to the server.")
     with right:
         with st.container(border=True):
             st.subheader("Your training space")
@@ -30,4 +30,5 @@ def render_login_wall():
                 except ValueError as e:st.error(str(e))
                 except Exception:st.error("Could not access the account database. Try again shortly.")
     return False
+
 

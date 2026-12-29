@@ -1,0 +1,17 @@
+{
+  "name": "gymcoach-camera",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/assets.mjs && vite build",
+    "test": "node --test tests/engine.test.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.21",
+    "streamlit-component-lib": "2.0.0"
+  },
+  "devDependencies": {
+    "vite": "6.4.6"
+  }
+}

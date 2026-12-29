@@ -27,6 +27,14 @@ class Tests(unittest.TestCase):
   self.assertEqual(w.sync(101,{"pose_detected":True,"reps":1}),3)
   self.assertEqual(w.sync(101,{"pose_detected":True,"reps":12}),6)
   self.assertTrue(w.complete);self.assertEqual(w.current,3)
+ def test_browser_counts_are_scoped_monotonic_and_capped(self):
+  w=Workout("Squats",2,3)
+  self.assertEqual(w.sync_browser({"session_id":"other","reps":5}),0)
+  self.assertEqual(w.sync_browser({"session_id":w.id,"reps":True}),0)
+  self.assertEqual(w.sync_browser({"session_id":w.id,"reps":3}),3)
+  self.assertEqual(w.sync_browser({"session_id":w.id,"reps":1}),3)
+  self.assertEqual(w.sync_browser({"session_id":w.id,"reps":50}),6)
+  self.assertTrue(w.complete)
  def test_invalid_targets(self):
   with self.assertRaises(ValueError):Workout("Squats",0,10)
  def test_accounts_history_deduplicate(self):
@@ -47,4 +55,5 @@ class Tests(unittest.TestCase):
    finally:db._DB_PATH=original
 
 if __name__=="__main__":unittest.main()
+
 

@@ -2,13 +2,13 @@ import os,time
 from pathlib import Path
 import streamlit as st
 import pandas as pd
-from streamlit_webrtc import webrtc_streamer,WebRtcMode
+from services.vision.browser_camera import camera
 from services.auth.login_wall import render_login_wall
 from services.config.workout_config import EXERCISE_OPTIONS
 from services.persistence.exercise_repository import init_db,save_workout,get_users_exercises
 from services.tracking.workout import Workout
-from services.vision.exercise_video_processor import VideoProcessorClass
-from services.coaching.local_coach import feedback,speak_browser
+
+
 
 ROOT=Path(__file__).resolve().parent
 GUIDE={
@@ -86,7 +86,7 @@ def main():
                 if st.button("Start workout",type="primary",width="stretch"):
                     start(exercise,sets,reps);st.rerun()
             st.divider();st.caption("Privacy")
-            st.write("Your webcam feed is processed by the server only while the camera is active. Frames are not recorded.")
+            st.write("Camera frames and pose landmarks stay on your device. Only workout counts are sent to save your history.")
     with live:
         with st.container(border=True):
             st.subheader("Live workout")
@@ -96,37 +96,15 @@ def main():
                 st.progress(0,text="Waiting for workout")
                 st.info("Coach feedback appears here when tracking starts.")
             else:
-                st.caption(GUIDE[w.exercise][1]+" Click START below to grant camera access.")
-                ice=[{"urls":["stun:stun.l.google.com:19302"]}]
-                turn=os.getenv("GYM_TURN_URL")
-                if turn and os.getenv("GYM_TURN_USERNAME") and os.getenv("GYM_TURN_PASSWORD"):
-                    ice.append({"urls":[turn],"username":os.environ["GYM_TURN_USERNAME"],"credential":os.environ["GYM_TURN_PASSWORD"]})
-                ctx=webrtc_streamer(key="tracking-"+w.id,mode=WebRtcMode.SENDRECV,video_processor_factory=lambda: VideoProcessorClass(w.exercise,w.total),rtc_configuration={"iceServers":ice},media_stream_constraints={"video":{"width":{"ideal":640},"height":{"ideal":480},"frameRate":{"ideal":20,"max":24}},"audio":False},async_processing=True)
-                @st.fragment(run_every=.4)
-                def metrics_panel():
-                    processor=ctx.video_processor
-                    if ctx.state.playing and processor:
-                        metrics=processor.get_latest_metrics() or {}
-                        prior=w.reps
-                        w.sync(id(processor),metrics);st.session_state.last_metrics=metrics
-                        if prior//w.reps_per_set<w.completed_sets:
-                            st.session_state.last_feedback=f"Set {w.completed_sets} complete!"
-                    else:metrics={}
-                    c1,c2,c3=st.columns(3)
-                    c1.metric("Total reps",f"{w.reps} / {w.total}");c2.metric("Sets",f"{w.completed_sets} / {w.sets}");c3.metric("Current set",f"{w.current} / {w.reps_per_set}")
-                    st.progress(w.reps/w.total,text="Workout complete" if w.complete else f"{int(w.reps/w.total*100)}% complete")
-                    msg=feedback(w.exercise,metrics,w)
-                    if not ctx.state.playing and not w.complete:msg="Camera is off. Press START in the video panel to begin or resume."
-                    if w.complete:st.success(msg)
-                    else:st.info(msg)
-                    if metrics.get("pose_detected"):
-                        labels={"knee_angle":"Knee angle","elbow_angle":"Elbow angle","back_angle":"Back angle","front_knee_angle":"Front knee angle","torso_angle":"Torso angle"}
-                        for k,label in labels.items():
-                            if k in metrics:st.caption(f"{label}: {metrics[k]}°")
-                    if st.session_state.get("voice") and msg!=st.session_state.get("last_feedback") and time.monotonic()-st.session_state.get("last_spoken",0)>6:
-                        speak_browser(msg);st.session_state.last_feedback=msg;st.session_state.last_spoken=time.monotonic()
-                metrics_panel()
+                st.caption(GUIDE[w.exercise][1]+" Start camera below. Video stays in your browser.")
+                result=camera(w,voice=st.session_state.get("voice",False))
+                w.sync_browser(result)
+                c1,c2,c3=st.columns(3)
+                c1.metric("Total reps",f"{w.reps} / {w.total}");c2.metric("Sets",f"{w.completed_sets} / {w.sets}");c3.metric("Current set",f"{w.current} / {w.reps_per_set}")
+                st.progress(w.reps/w.total,text="Workout complete" if w.complete else f"{int(w.reps/w.total*100)}% complete")
+                if w.complete:st.success("Target reached! Finish and save your workout.")
     st.caption("AI coaching provides approximate fitness cues, not medical advice. Stop if uncomfortable.")
 if __name__=="__main__":main()
+
 
 

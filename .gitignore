@@ -6,3 +6,8 @@ __pycache__/
 *.task
 .streamlit/secrets.toml
 
+
+webcam/node_modules/
+webcam/dist/
+webcam/public/wasm/
+webcam/public/models/

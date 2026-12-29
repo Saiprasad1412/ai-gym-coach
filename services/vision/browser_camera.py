@@ -1,0 +1,7 @@
+from pathlib import Path
+from streamlit.components.v1 import declare_component
+_CAMERA = declare_component("gym_camera",path=str(Path(__file__).resolve().parents[2]/"webcam"/"dist"))
+EXERCISE_IDS={"Squats":"squat","Push-ups":"pushup","Biceps Curls (Dumbbell)":"curl","Shoulder Press":"press","Lunges":"lunge"}
+def camera(workout,voice=False):
+    return _CAMERA(session_id=workout.id,exercise=EXERCISE_IDS[workout.exercise],total=workout.total,initial_reps=workout.reps,voice=bool(voice),key="camera-"+workout.id,default=None)
+

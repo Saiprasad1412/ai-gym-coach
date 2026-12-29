@@ -34,5 +34,12 @@ class Workout:
         self.previous=current
         self.reps=min(self.total,self.reps+delta)
         return self.reps
+    def sync_browser(self, result):
+        if not isinstance(result,dict) or result.get("session_id")!=self.id:return self.reps
+        value=result.get("reps")
+        if type(value) is not int or value<0:return self.reps
+        self.reps=max(self.reps,min(self.total,value))
+        return self.reps
     def seconds(self):return max(0,int(time.monotonic()-self.started_at))
+
 
