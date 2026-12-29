@@ -5,4 +5,4 @@ opencv-contrib-python==4.11.0.86
 numpy==1.26.4
 pandas==2.2.3
 psycopg[binary]==3.2.13
-
+pyarrow==24.0.0
