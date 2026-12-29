@@ -39,6 +39,9 @@ def guide():
 def main():
     st.set_page_config(page_title="Gym Coach AI",page_icon="🏋",layout="wide",initial_sidebar_state="collapsed")
     css()
+    if st.query_params.get("page") in ("privacy","terms"):
+        from services.ui.public_info import render_public_info
+        render_public_info(st.query_params.get("page"));return
     try:database_ready()
     except Exception:st.error("Workout database is temporarily unavailable. Please retry.");return
     if not render_login_wall():return

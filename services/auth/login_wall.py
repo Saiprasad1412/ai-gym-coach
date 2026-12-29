@@ -39,5 +39,6 @@ def render_login_wall():
                     else:_session(user);st.rerun()
                 except ValueError as e:st.error(str(e))
                 except Exception:st.error("Could not access the account database. Try again shortly.")
+    st.caption("[Privacy policy](?page=privacy) | [Terms of use](?page=terms)")
     return False
 
