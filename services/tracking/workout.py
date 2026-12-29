@@ -1,0 +1,38 @@
+"""Deterministic workout progress; camera disconnects cannot invent or erase repetitions."""
+from dataclasses import dataclass
+import time, secrets
+@dataclass
+class Workout:
+    exercise: str
+    sets: int
+    reps_per_set: int
+    id: str=""
+    reps: int=0
+    elapsed: float=0
+    started_at: float=0
+    previous: int=0
+    processor_id: int=0
+    paused: bool=False
+    saved: bool=False
+    def __post_init__(self):
+        if not (1<=self.sets<=20 and 1<=self.reps_per_set<=50):raise ValueError("Invalid target")
+        if not self.id:self.id=secrets.token_hex(16)
+        if not self.started_at:self.started_at=time.monotonic()
+    @property
+    def total(self):return self.sets*self.reps_per_set
+    @property
+    def complete(self):return self.reps>=self.total
+    @property
+    def completed_sets(self):return self.reps//self.reps_per_set
+    @property
+    def current(self):return self.reps_per_set if self.complete else self.reps%self.reps_per_set
+    def sync(self,processor_id,metrics):
+        if processor_id!=self.processor_id:self.processor_id=processor_id;self.previous=0
+        if not metrics or not metrics.get("pose_detected",False):return self.reps
+        current=max(0,int(metrics.get("reps",0)))
+        delta=max(0,current-self.previous)
+        self.previous=current
+        self.reps=min(self.total,self.reps+delta)
+        return self.reps
+    def seconds(self):return max(0,int(time.monotonic()-self.started_at))
+

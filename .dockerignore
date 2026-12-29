@@ -1,0 +1,9 @@
+.git
+.local
+__pycache__
+**/__pycache__
+.env*
+*.db
+**/*.task
+.streamlit/secrets.toml
+
