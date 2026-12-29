@@ -15,11 +15,12 @@ class Db:
 def connection():
     url=os.getenv("GYM_DATABASE_URL")
     if url:
-        import psycopg
+        import psycopg, certifi
         from psycopg.rows import dict_row
-        with psycopg.connect(url,row_factory=dict_row,connect_timeout=8) as conn:
+        with psycopg.connect(url,row_factory=dict_row,connect_timeout=8,sslmode="verify-full",sslrootcert=certifi.where()) as conn:
             yield Db(conn,True)
     else:
+        if os.getenv("RENDER"): raise RuntimeError("Hosted database configuration required")
         _DB_PATH.parent.mkdir(parents=True,exist_ok=True)
         conn=sqlite3.connect(_DB_PATH,timeout=10)
         conn.row_factory=sqlite3.Row
@@ -69,4 +70,5 @@ def get_users_exercises(user_id):
     if not user_id:return []
     with connection() as db:
         return [dict(row) for row in db.execute("SELECT exercise_name,reps,sets,time,created_at FROM gym_workouts WHERE user_id=? ORDER BY created_at DESC",(user_id,)).fetchall()]
+
 
