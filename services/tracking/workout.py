@@ -9,13 +9,14 @@ class Workout:
     id: str=""
     reps: int=0
     elapsed: float=0
+    active_seconds: int=0
     started_at: float=0
     previous: int=0
     processor_id: int=0
     paused: bool=False
     saved: bool=False
     def __post_init__(self):
-        if not (1<=self.sets<=20 and 1<=self.reps_per_set<=50):raise ValueError("Invalid target")
+        if not (1<=self.sets<=20 and 1<=self.reps_per_set<=(180 if self.exercise=="Plank" else 50)):raise ValueError("Invalid target")
         if not self.id:self.id=secrets.token_hex(16)
         if not self.started_at:self.started_at=time.monotonic()
     @property
@@ -38,8 +39,11 @@ class Workout:
         if not isinstance(result,dict) or result.get("session_id")!=self.id:return self.reps
         value=result.get("reps")
         if type(value) is not int or value<0:return self.reps
+        active=result.get("active_seconds",0)
+        if type(active) is int and active>=0:self.active_seconds=max(self.active_seconds,min(self.seconds(),active))
         self.reps=max(self.reps,min(self.total,value))
         return self.reps
     def seconds(self):return max(0,int(time.monotonic()-self.started_at))
+
 
 

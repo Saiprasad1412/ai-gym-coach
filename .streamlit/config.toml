@@ -1,8 +1,8 @@
 [theme]
 base="dark"
-primaryColor="#a8ef69"
-backgroundColor="#0f1518"
-secondaryBackgroundColor="#172126"
+primaryColor="#5ee4ce"
+backgroundColor="#101923"
+secondaryBackgroundColor="#172430"
 textColor="#f3f7f3"
 font="sans serif"
 [server]
@@ -13,4 +13,5 @@ showErrorDetails="none"
 level="warning"
 [browser]
 gatherUsageStats=false
+
 

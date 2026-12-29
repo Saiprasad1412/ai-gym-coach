@@ -1,34 +1,43 @@
-import streamlit as st
-import time
-from services.persistence.exercise_repository import register,authenticate
+import os,time,streamlit as st
+from services.persistence.exercise_repository import register_email,authenticate,google_user
 
+def _google_enabled():
+    return bool(os.getenv("GYM_GOOGLE_CLIENT_ID") and os.getenv("GYM_GOOGLE_CLIENT_SECRET") and os.getenv("GYM_GOOGLE_COOKIE_SECRET"))
+def _session(user):
+    st.session_state.user_id=user["id"];st.session_state.username=user["username"]
 def render_login_wall():
     if st.session_state.get("user_id"):return True
-    left,right=st.columns([1.2,1],vertical_alignment="center",gap="large")
+    if _google_enabled() and st.user.is_logged_in:
+        try:
+            _session(google_user(st.user.get("sub"),st.user.get("email"),st.user.get("email_verified")))
+            return True
+        except ValueError as e:st.error(str(e));st.button("Sign out of Google session",on_click=st.logout);return False
+        except Exception:st.error("Could not sign in. Try again.");st.button("Sign out of Google session",on_click=st.logout);return False
+    left,right=st.columns([1.15,1],vertical_alignment="center",gap="large")
     with left:
-        st.markdown('<div class="eyebrow">AI-ASSISTED TRAINING</div><h1 class="hero-title">Train with intent.<br>Move with feedback.</h1><p class="muted">Track real-time repetitions and get simple form cues for five focused exercises. Build a workout plan and review your progress.</p><div class="feature-pills"><span>5 exercises</span><span>Live pose tracking</span><span>Voice cues</span></div>',unsafe_allow_html=True)
-        st.caption("Camera access is requested only when you start tracking. Video and pose landmarks are processed in your browser and never sent to the server.")
+        st.markdown('<div class="eyebrow">YOUR PERSONAL TRAINING SPACE</div><h1 class="hero-title">Move with purpose.<br>Build your routine.</h1><p class="muted">AI-assisted training, personal daily goals and progress you can see. Practice at your own pace.</p><div class="feature-pills"><span>11 exercises</span><span>Private camera</span><span>Daily progress</span></div>',unsafe_allow_html=True)
+        st.caption("Video and pose landmarks stay on your device. Your selected profile and workout records are saved privately to your account.")
     with right:
         with st.container(border=True):
             st.subheader("Your training space")
+            if _google_enabled():
+                if st.button("Continue with Google",width="stretch",key="google_login"):st.login()
+            else:st.caption("Google sign-in is not configured yet.")
+            st.divider()
             mode=st.segmented_control("Account",["Sign in","Create account"],default="Sign in",label_visibility="collapsed")
             with st.form("auth"):
-                username=st.text_input("Username",max_chars=40,placeholder="Your username")
+                identifier=st.text_input("Email" if mode=="Create account" else "Email or username",max_chars=254,placeholder="you@example.com")
                 password=st.text_input("Password",type="password",max_chars=128)
                 clicked=st.form_submit_button(mode or "Sign in",type="primary",width="stretch")
+            if mode=="Create account":st.caption("Use an email you can access. Email recovery is not currently available.")
+            else:st.caption("Existing username accounts can still sign in here.")
             if clicked:
-                if time.monotonic()<st.session_state.get("auth_retry_after",0):
-                    st.warning("Wait a few seconds before trying again.")
-                    return False
+                if time.monotonic()<st.session_state.get("auth_retry_after",0):st.warning("Wait a few seconds before trying again.");return False
                 try:
-                    user=register(username,password) if mode=="Create account" else authenticate(username,password)
-                    if not user:
-                        st.session_state.auth_retry_after=time.monotonic()+3
-                        st.error("Username or password is incorrect.")
-                    else:
-                        st.session_state.user_id=user["id"];st.session_state.username=user["username"];st.rerun()
+                    user=register_email(identifier,password) if mode=="Create account" else authenticate(identifier,password)
+                    if not user:st.session_state.auth_retry_after=time.monotonic()+3;st.error("Email or password is incorrect.")
+                    else:_session(user);st.rerun()
                 except ValueError as e:st.error(str(e))
                 except Exception:st.error("Could not access the account database. Try again shortly.")
     return False
-
 

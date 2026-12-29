@@ -35,6 +35,40 @@ class Tests(unittest.TestCase):
   self.assertEqual(w.sync_browser({"session_id":w.id,"reps":1}),3)
   self.assertEqual(w.sync_browser({"session_id":w.id,"reps":50}),6)
   self.assertTrue(w.complete)
+ def test_personal_profile_plan_identity_and_calories(self):
+  from services.tracking.fitness import bmi,streak,kcal_estimate
+  from datetime import date
+  self.assertEqual(bmi(170,65),22.5)
+  self.assertEqual(streak(["2026-12-28","2026-12-29"],date(2026,12,30)),2)
+  self.assertAlmostEqual(kcal_estimate("Squats",60,120),10.5)
+  original=db._DB_PATH
+  with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]/".local") as tmp:
+   db._DB_PATH=Path(tmp)/"test.db"
+   try:
+    db.init_db()
+    a=db.register_email("fake-a@example.invalid","SyntheticPass1")
+    b=db.register_email("fake-b@example.invalid","SyntheticPass2")
+    self.assertEqual(db.authenticate("FAKE-A@example.invalid","SyntheticPass1")["id"],a["id"])
+    self.assertIsNone(db.authenticate("fake-a@example.invalid","WrongPass"))
+    with self.assertRaises(ValueError):db.register_email("fake-a@example.invalid","UnrelatedPass")
+    google=db.google_user("test-subject-1","fake-a@example.invalid",True)
+    self.assertNotEqual(google["id"],a["id"])
+    self.assertEqual(db.google_user("test-subject-1","fake-a@example.invalid",True)["id"],google["id"])
+    with self.assertRaises(ValueError):db.google_user("not-verified","fake-a@example.invalid",False)
+    db.save_profile(a["id"],"Tester A",170,60,"Asia/Kolkata")
+    self.assertIsNone(db.get_profile(b["id"])["weight_kg"])
+    self.assertEqual(db.get_profile(a["id"])["weight_kg"],60)
+    db.set_day_plan(a["id"],"2026-12-29",[("Plank",2,30),("Squats",3,10)])
+    self.assertEqual(len(db.get_day_plan(a["id"],"2026-12-29")),2)
+    self.assertEqual(db.get_day_plan(b["id"],"2026-12-29"),[])
+    db.save_workout(a["id"],"hold-session","Plank",0,1,45,30,30)
+    db.save_workout(a["id"],"hold-session","Plank",0,1,45,30,30)
+    rows=db.get_users_exercises(a["id"])
+    self.assertEqual(len(rows),1);self.assertEqual(rows[0]["hold_seconds"],30);self.assertEqual(rows[0]["reps"],0);self.assertGreater(rows[0]["kcal"],0)
+    self.assertEqual(db.get_users_exercises(b["id"]),[])
+    self.assertEqual(db.get_users_exercises(google["id"]),[])
+   finally:db._DB_PATH=original
+
  def test_invalid_targets(self):
   with self.assertRaises(ValueError):Workout("Squats",0,10)
  def test_accounts_history_deduplicate(self):
@@ -55,5 +89,6 @@ class Tests(unittest.TestCase):
    finally:db._DB_PATH=original
 
 if __name__=="__main__":unittest.main()
+
 
 

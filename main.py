@@ -1,56 +1,43 @@
-import os,time
 from pathlib import Path
 import streamlit as st
-import pandas as pd
-from services.vision.browser_camera import camera
+from services.vision.browser_camera import camera,EXERCISE_IDS
 from services.auth.login_wall import render_login_wall
-from services.config.workout_config import EXERCISE_OPTIONS
-from services.persistence.exercise_repository import init_db,save_workout,get_users_exercises
+from services.persistence.exercise_repository import init_db,save_workout
 from services.tracking.workout import Workout
-
-
-
+from services.ui.personal_pages import dashboard,planner,progress,profile
 ROOT=Path(__file__).resolve().parent
 GUIDE={
  "Squats":("LOWER BODY","Stand side-on with hips, knees and ankles visible."),
- "Push-ups":("CHEST · CORE","Use a side view with shoulders, hips and ankles visible."),
- "Biceps Curls (Dumbbell)":("ARMS","Show your shoulder, elbow and wrist, with your torso visible."),
- "Shoulder Press":("SHOULDERS","Keep shoulders, elbows and wrists visible throughout the press."),
- "Lunges":("LOWER BODY","Keep both legs visible from hip to ankle.")}
+ "Push-ups":("CHEST / CORE","Side view with shoulders, hips and ankles visible."),
+ "Biceps Curls (Dumbbell)":("ARMS","Show shoulder, elbow, wrist and torso."),
+ "Shoulder Press":("SHOULDERS","Keep shoulders, elbows and wrists visible."),
+ "Lunges":("LOWER BODY","Show both legs from hip to ankle."),
+ "Jumping Jacks":("CARDIO","Face forward with wrists and ankles visible."),
+ "High Knees":("CARDIO","Show both knees and hips, with adequate space."),
+ "Lateral Raises":("SHOULDERS","Face forward with both elbows, shoulders and hips visible."),
+ "Crunches":("CORE","Side-on on a mat, knees bent."),
+ "Glute Bridges":("LOWER BODY","Side-on on a mat with feet planted."),
+ "Plank":("CORE / TIMED","Side view with shoulders, hips and ankles visible. Hold timer pauses if the pose is lost.")}
+EXERCISE_OPTIONS=list(GUIDE)
 def css():st.markdown("<style>"+(ROOT/"static"/"style.css").read_text(encoding="utf-8-sig")+"</style>",unsafe_allow_html=True)
 @st.cache_resource
 def database_ready():init_db();return True
-def save(w):
-    if not w.saved:
-        if w.reps:save_workout(st.session_state.user_id,w.id,w.exercise,w.reps,w.completed_sets,w.seconds())
-        w.saved=True
 def finish():
     w=st.session_state.get("workout")
-    if w:save(w)
-    st.session_state.workout=None
-    st.session_state.last_metrics={}
-    st.session_state.last_feedback=""
-    st.session_state.notice="Workout saved." if w and w.reps else "Workout ended."
-def start(exercise,sets,reps):
-    st.session_state.workout=Workout(exercise,int(sets),int(reps))
-    st.session_state.last_metrics={};st.session_state.last_feedback="";st.session_state.last_spoken=0
-def history():
-    st.markdown('<div class="eyebrow">YOUR PROGRESS</div><h1 class="hero-title">Workout history</h1>',unsafe_allow_html=True)
-    rows=get_users_exercises(st.session_state.user_id)
-    cols=st.columns(3)
-    cols[0].metric("Workouts",len(rows));cols[1].metric("Total reps",sum(x["reps"] for x in rows));cols[2].metric("Completed sets",sum(x["sets"] for x in rows))
-    if not rows:st.info("Your saved workouts will appear here.");return
-    df=pd.DataFrame(rows).rename(columns={"exercise_name":"Exercise","reps":"Reps","sets":"Sets","time":"Seconds","created_at":"Date (UTC)"})
-    st.dataframe(df,hide_index=True,width="stretch")
-    st.download_button("Download CSV",df.to_csv(index=False).encode(),file_name="gymcoach-workouts.csv",mime="text/csv")
+    if w and not w.saved:
+        if w.reps:save_workout(st.session_state.user_id,w.id,w.exercise,0 if w.exercise=="Plank" else w.reps,w.completed_sets,w.seconds(),w.active_seconds,w.reps if w.exercise=="Plank" else 0)
+        w.saved=True
+    st.session_state.workout=None;st.session_state.notice="Workout saved." if w and w.reps else "Workout ended."
+def start(exercise,sets,reps):st.session_state.workout=Workout(exercise,int(sets),int(reps))
 def guide():
-    st.markdown('<div class="eyebrow">MOVEMENT LIBRARY</div><h1 class="hero-title">Exercise guide</h1>',unsafe_allow_html=True)
-    for exercise,(area,text) in GUIDE.items():
-        with st.container(border=True):
-            st.caption(area);st.subheader(exercise);st.write(text)
-    st.caption("Pose estimates are not medical assessment. Stop if you experience pain or discomfort.")
+    st.markdown('<div class="eyebrow">MOVEMENT LIBRARY</div><h1 class="hero-title">Exercise library</h1>',unsafe_allow_html=True)
+    left,right=st.columns(2)
+    for n,(exercise,(area,text)) in enumerate(GUIDE.items()):
+        with (left if n%2==0 else right):
+            with st.container(border=True):st.caption(area);st.subheader(exercise);st.write(text)
+    st.caption("Pose estimates are not medical assessments. Stop if you experience pain or discomfort.")
 def main():
-    st.set_page_config(page_title="Gym Coach AI",page_icon="🏋️",layout="wide",initial_sidebar_state="collapsed")
+    st.set_page_config(page_title="Gym Coach AI",page_icon="🏋",layout="wide",initial_sidebar_state="collapsed")
     css()
     try:database_ready()
     except Exception:st.error("Workout database is temporarily unavailable. Please retry.");return
@@ -59,52 +46,56 @@ def main():
     with a:st.markdown('<div class="brand"><span>G</span> GymCoach <small>AI</small></div>',unsafe_allow_html=True)
     with b:
         if st.button("Sign out",key="signout",width="stretch",disabled=bool(st.session_state.get("workout"))):
-            st.session_state.clear();st.rerun()
+            logged=bool(st.user.get("is_logged_in",False));st.session_state.clear()
+            if logged:st.logout()
+            else:st.rerun()
     w=st.session_state.get("workout")
-    nav=st.segmented_control("Navigation",["Training","History","Exercise guide"],default="Training",disabled=bool(w),label_visibility="collapsed",key="nav")
-    if nav=="History" and not w:history();return
-    if nav=="Exercise guide" and not w:guide();return
-    st.markdown('<div class="eyebrow">YOUR PERSONAL TRAINING SPACE</div><h1 class="hero-title">Train with intent.</h1><p class="muted">Choose a movement, set your goal and train with real-time pose feedback.</p>',unsafe_allow_html=True)
-    if st.session_state.pop("notice",None):st.success("Workout ended. Check History for any saved repetitions.")
+    nav=st.segmented_control("Navigation",["Dashboard","Training","Plan","Progress","Library","Profile"],default="Dashboard",disabled=bool(w),label_visibility="collapsed",key="nav")
+    uid=st.session_state.user_id
+    if not w:
+        if nav=="Dashboard":dashboard(uid);return
+        if nav=="Plan":planner(uid,EXERCISE_OPTIONS);return
+        if nav=="Progress":progress(uid);return
+        if nav=="Library":guide();return
+        if nav=="Profile":profile(uid);return
+    st.markdown('<div class="eyebrow">TRAINING STUDIO</div><h1 class="hero-title">Train with intent.</h1><p class="muted">Set a goal, switch on your private camera, and follow real-time pose cues.</p>',unsafe_allow_html=True)
+    if st.session_state.get("notice"):st.success(st.session_state.pop("notice"))
     live,plan=st.columns([1.6,1],gap="large")
     with plan:
         with st.container(border=True):
-            st.caption("WORKOUT PLAN")
-            st.subheader("Build your workout")
+            st.caption("WORKOUT PLAN");st.subheader("Build your workout")
             if w:
-                st.write(w.exercise);st.caption(f"{w.sets} sets × {w.reps_per_set} reps")
+                st.write(w.exercise);st.caption(f"{w.sets} sets × {w.reps_per_set} "+("seconds" if w.exercise=="Plank" else "reps"))
                 st.toggle("Spoken coach cues",key="voice",value=False)
                 if st.button("Finish & save workout",type="primary",width="stretch"):
                     try:finish();st.rerun()
                     except Exception:st.error("Could not save yet. Retry before leaving.");return
             else:
-                exercise=st.selectbox("Exercise",EXERCISE_OPTIONS, key="exercise")
-                st.caption(GUIDE[exercise][0]+"  •  "+GUIDE[exercise][1])
+                exercise=st.selectbox("Exercise",EXERCISE_OPTIONS,key="exercise")
+                st.caption(GUIDE[exercise][0]+" / "+GUIDE[exercise][1])
                 c,d=st.columns(2)
-                sets=c.number_input("Sets",1,20,3,1);reps=d.number_input("Reps per set",1,50,10,1)
+                sets=c.number_input("Sets",1,20,3,1,key="plan_sets")
+                timed=exercise=="Plank"
+                if "plan_reps" in st.session_state:st.session_state.plan_reps=max(1,min(180 if timed else 50,int(st.session_state.plan_reps)))
+                reps=d.number_input("Seconds per set" if timed else "Reps per set",1,180 if timed else 50,30 if timed else 10,1,key="plan_reps")
                 st.toggle("Spoken coach cues",key="voice",value=False)
-                if st.button("Start workout",type="primary",width="stretch"):
-                    start(exercise,sets,reps);st.rerun()
-            st.divider();st.caption("Privacy")
-            st.write("Camera frames and pose landmarks stay on your device. Only workout counts are sent to save your history.")
+                if st.button("Start workout",type="primary",width="stretch"):start(exercise,sets,reps);st.rerun()
+            st.divider();st.caption("PRIVACY");st.write("Camera video and landmarks stay on your device. Only workout totals and tracked time are saved.")
     with live:
         with st.container(border=True):
             st.subheader("Live workout")
             if not w:
-                st.markdown('<div class="camera-placeholder"><div class="camera-icon">◎</div><h3>Ready when you are</h3><p>Set your workout plan, then start the camera.<br>No microphone is needed.</p></div>',unsafe_allow_html=True)
+                st.markdown('<div class="camera-placeholder"><div class="camera-icon">◎</div><h3>Ready when you are</h3><p>Choose an exercise and start your camera.<br>No microphone needed.</p></div>',unsafe_allow_html=True)
                 c1,c2,c3=st.columns(3);c1.metric("Total reps",0);c2.metric("Sets",0);c3.metric("Current set",0)
                 st.progress(0,text="Waiting for workout")
-                st.info("Coach feedback appears here when tracking starts.")
             else:
-                st.caption(GUIDE[w.exercise][1]+" Start camera below. Video stays in your browser.")
-                result=camera(w,voice=st.session_state.get("voice",False))
-                w.sync_browser(result)
-                c1,c2,c3=st.columns(3)
-                c1.metric("Total reps",f"{w.reps} / {w.total}");c2.metric("Sets",f"{w.completed_sets} / {w.sets}");c3.metric("Current set",f"{w.current} / {w.reps_per_set}")
+                st.caption(GUIDE[w.exercise][1]+" Start camera below.")
+                w.sync_browser(camera(w,voice=st.session_state.get("voice",False)))
+                timed=w.exercise=="Plank"
+                c1,c2,c3=st.columns(3);c1.metric("Hold time (s)" if timed else "Total reps",f"{w.reps} / {w.total}");c2.metric("Sets",f"{w.completed_sets} / {w.sets}");c3.metric("Current set (s)" if timed else "Current set",f"{w.current} / {w.reps_per_set}")
                 st.progress(w.reps/w.total,text="Workout complete" if w.complete else f"{int(w.reps/w.total*100)}% complete")
                 if w.complete:st.success("Target reached! Finish and save your workout.")
-    st.caption("AI coaching provides approximate fitness cues, not medical advice. Stop if uncomfortable.")
+    st.caption("AI coaching is approximate, not medical advice. Take breaks and stop if uncomfortable.")
 if __name__=="__main__":main()
-
 
 
