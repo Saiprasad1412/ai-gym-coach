@@ -85,6 +85,56 @@ class Tests(unittest.TestCase):
   self.assertEqual(r.current_workout.total,8)
   r.current_workout.reps=8
   self.assertIsNone(r.advance());self.assertEqual(r.completed,2)
+ def test_routine_repeat_and_session_edit(self):
+  r=Routine([("Squats",1,3),("Plank",1,5),("Push-ups",2,4)],completed_names=("Squats",))
+  self.assertEqual(r.current_workout.exercise,"Plank")
+  self.assertEqual(r.completed,1)
+  r.current_workout.reps=2
+  old=r.current_workout.id
+  self.assertEqual(r.jump(0).exercise,"Squats")
+  self.assertEqual(r.completed,1)
+  self.assertNotEqual(r.current_workout.id,old)
+  self.assertEqual(r.current_workout.reps,0)
+  r.edit_upcoming([("Plank",2,6),("Lunges",1,4)])
+  self.assertEqual(r.completed,1)
+  self.assertEqual([e[0] for e in r.entries],["Squats","Plank","Lunges"])
+  r.current_workout.reps=3
+  self.assertEqual(r.advance().exercise,"Plank")
+  self.assertEqual(r.completed,1)
+  self.assertEqual(r.current_workout.total,12)
+  self.assertEqual(r.advance().exercise,"Lunges")
+  self.assertEqual(r.skipped,1)
+ def test_routine_checkpoint_and_resume(self):
+  r=Routine([("Squats",2,5),("Plank",1,10)])
+  r.current_workout.reps=4;r.current_workout.active_seconds=1
+  state=r.checkpoint();again=Routine.from_checkpoint(state)
+  self.assertEqual(again.current_workout.id,r.current_workout.id)
+  self.assertEqual(again.current_workout.reps,4)
+  self.assertTrue(again.current_workout.resumed)
+  again.current_workout.sync_browser({"session_id":again.current_workout.id,"reps":10})
+  state=again.checkpoint();self.assertEqual(state["statuses"],["completed","pending"])
+  self.assertEqual(Routine.from_checkpoint(state).current_workout.exercise,"Plank")
+ def test_saved_resume_isolation_and_no_double_count(self):
+  original=db._DB_PATH
+  with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]/".local") as tmp:
+   db._DB_PATH=Path(tmp)/"test.db"
+   try:
+    db.init_db();a=db.register("resume-tester","LongPass123");b=db.register("other-tester","LongPass456")
+    aid,bid=a["id"],b["id"];day="2026-12-30"
+    db.set_day_plan(aid,day,[("Squats",2,5)])
+    r=Routine([("Squats",2,5)]);r.current_workout.reps=4
+    w=r.current_workout
+    db.save_workout(aid,w.id,w.exercise,4,0,10)
+    db.save_routine_resume(aid,day,r.checkpoint())
+    self.assertIsNone(db.get_routine_resume(bid,day))
+    restored=Routine.from_checkpoint(db.get_routine_resume(aid,day))
+    restored.current_workout.reps=10
+    db.save_workout(aid,w.id,w.exercise,10,2,20,resume=True)
+    rows=db.get_users_exercises(aid);self.assertEqual(len(rows),1);self.assertEqual(rows[0]["reps"],10)
+    self.assertIsNone(restored.checkpoint())
+    db.set_day_plan(aid,day,[("Squats",1,5)])
+    self.assertIsNone(db.get_routine_resume(aid,day));self.assertEqual(len(db.get_users_exercises(aid)),1)
+   finally:db._DB_PATH=original
  def test_invalid_targets(self):
   with self.assertRaises(ValueError):Workout("Squats",0,10)
  def test_accounts_history_deduplicate(self):

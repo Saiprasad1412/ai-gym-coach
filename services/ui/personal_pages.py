@@ -3,7 +3,7 @@ from html import escape
 from datetime import date,timedelta
 import streamlit as st
 import pandas as pd
-from services.persistence.exercise_repository import get_profile,save_profile,get_users_exercises,get_day_plan,set_day_plan
+from services.persistence.exercise_repository import get_profile,save_profile,get_users_exercises,get_day_plan,set_day_plan,get_routine_resume,clear_routine_resume
 from services.tracking.fitness import bmi,today,streak,TIMEZONES
 from services.ui.movement_guides import motion_image
 from services.tracking.workout import Routine
@@ -12,15 +12,49 @@ def _title(kicker,title,subtitle=""):
     st.markdown(f'<header class="page-intro"><div class="eyebrow">{escape(kicker)}</div><h1 class="hero-title">{escape(title)}</h1><p class="page-description">{escape(subtitle)}</p></header>',unsafe_allow_html=True)
 def _launch(exercise=None,sets=None,target=None):
     st.session_state.nav="Training"
+    st.session_state.quick_requested=bool(exercise)
     if exercise:st.session_state.exercise=exercise;st.session_state.plan_sets=int(sets);st.session_state.plan_reps=int(target)
-def _launch_plan(entries):
-    routine=Routine([(r["exercise_name"],r["sets"],r["target"]) for r in entries])
+def _launch_plan(entries,completed_names=()):
+    uid=st.session_state.user_id;day=today(get_profile(uid)["tz"]).isoformat()
+    clear_routine_resume(uid,day)
+    routine=Routine([(r["exercise_name"],r["sets"],r["target"]) for r in entries],completed_names=tuple(completed_names))
+    st.session_state.pop("quick_requested",None);st.session_state.pop("routine_result",None)
     st.session_state.pop("rest_until",None);st.session_state.pop("auto_camera",None)
+    st.session_state.routine_day=day
     st.session_state.routine=routine
     st.session_state.workout=routine.current_workout
     st.session_state.nav="Training"
 
+def _resume_plan(payload,day):
+    routine=Routine.from_checkpoint(payload)
+    for key in ("quick_requested","routine_result","rest_until","auto_camera"):st.session_state.pop(key,None)
+    st.session_state.routine_day=day
+    st.session_state.routine=routine
+    st.session_state.workout=routine.current_workout
+    st.session_state.nav="Training"
+
+def resume_for_today(uid):
+    day=today(get_profile(uid)["tz"]).isoformat()
+    return get_routine_resume(uid,day),day
+
 def _plan_page():st.session_state.nav="Plan"
+def _remove_plan_entry(uid,day,exercise):
+    rows=get_day_plan(uid,day)
+    set_day_plan(uid,day,[(r["exercise_name"],r["sets"],r["target"]) for r in rows if r["exercise_name"]!=exercise])
+    st.session_state.pop(f"visual-plan-{uid}-{day}",None)
+    st.session_state.plan_notice=f"{exercise} removed from today's plan. Workout history unchanged."
+def _save_plan(uid,day,entries):
+    try:
+        set_day_plan(uid,day,entries)
+        st.session_state.pop(f"visual-plan-{uid}-{day}",None)
+        st.session_state.plan_notice="Daily plan saved."
+        st.session_state.nav="Dashboard"
+    except Exception:st.session_state.plan_error="Could not save your plan. Please retry."
+def today_plan(uid):
+    p=get_profile(uid);ref=today(p["tz"]);rows=get_users_exercises(uid);current,_=_stats(rows,ref);plan=get_day_plan(uid,ref.isoformat())
+    completed=[i["exercise_name"] for i in plan if any(_complete(r,i) for r in current)]
+    return plan,completed
+
 def profile(uid):
     _title("YOUR ACCOUNT","Profile & BMI","Keep your information up to date. Height and weight are optional.")
     p=get_profile(uid)
@@ -79,43 +113,55 @@ def _complete(row,plan):
 def dashboard(uid):
     p=get_profile(uid);rows=get_users_exercises(uid);ref=today(p["tz"]);current,run=_stats(rows,ref);plan=get_day_plan(uid,ref.isoformat());done=sum(any(_complete(r,i) for r in current) for i in plan)
     _title("TODAY","Your training dashboard","Your daily effort, routine, and progress in one place.")
+    if st.session_state.get("plan_notice"):st.success(st.session_state.pop("plan_notice"))
     st.markdown(f'<div class="day-welcome"><strong>Welcome, {escape(p["display_name"] or "athlete")}!</strong><span>{ref.strftime("%A, %d %B")}</span></div>',unsafe_allow_html=True)
     with st.container(key="dashboard-metrics"):
         c1,c2,c3=st.columns(3);c1.metric("Today's workouts",len(current));c2.metric("🔥 Day streak",run);values=[r["kcal"] for r in current if r["kcal"] is not None];c3.metric("Est. calories today",f"{sum(values):.0f} kcal" if values else "—")
-    a,b=st.columns(2,gap="medium")
+    checkpoint=get_routine_resume(uid,ref.isoformat()) if plan else None
+    a,b=st.columns([1.15,1],gap="large")
     with a:
         with st.container(border=True,key="daily-summary"):
             st.markdown('<div class="section-kicker">YOUR ROUTINE</div>',unsafe_allow_html=True)
             st.subheader("Today's plan")
             if not plan:
-                st.markdown('<div class="plan-empty"><div class="plan-empty-icon">＋</div><strong>Make today count</strong><p>Choose your movements, set a rep goal, and build a routine that suits you.</p></div>',unsafe_allow_html=True)
+                st.button("**Make today count**\n\nChoose exercises to build your routine",icon=":material/add:",key="plan-add-hero",help="Choose exercises and create today's plan",on_click=_plan_page,width="stretch")
             else:
                 st.progress(done/len(plan),text=f"{done} of {len(plan)} planned exercises complete")
                 for i in plan:
                     completed=any(_complete(r,i) for r in current)
                     with st.container(key="dash-routine-"+str(i["exercise_name"]).replace(" ","-")):
-                        pic,c,d=st.columns([1,2.7,1],vertical_alignment="center",gap="small")
+                        pic,c,d,remove=st.columns([.9,2.3,1,.65],vertical_alignment="center",gap="small")
                         with pic:motion_image(i["exercise_name"],compact=True)
                         with c:st.markdown(f'<div class="routine-title"><strong>{("✓ " if completed else "")+escape(i["exercise_name"])}</strong><small>{i["sets"]} sets × {i["target"]} {"sec" if i["exercise_name"]=="Plank" else "reps"}</small></div>',unsafe_allow_html=True)
                         d.button("Train",key="dash-"+i["exercise_name"],on_click=_launch,args=(i["exercise_name"],i["sets"],i["target"]),width="stretch")
-            st.button("Edit today's plan",on_click=_plan_page,width="stretch")
+                        remove.button("",icon=":material/delete_outline:",key="dash-delete-"+i["exercise_name"],help=f"Remove {i['exercise_name']} from today's plan",on_click=_remove_plan_entry,args=(uid,ref.isoformat(),i["exercise_name"]),width="content")
+                st.button("Edit today's plan",on_click=_plan_page,width="stretch")
     with b:
         with st.container(border=True,key="dashboard-start"):
             st.markdown('<div class="section-kicker">QUICK START</div>',unsafe_allow_html=True)
             st.subheader("Ready to move?")
-            motion_image(plan[0]["exercise_name"] if plan else "Squats")
+            motion_image(plan[0]["exercise_name"] if plan else "Jumping Jacks",animate=not bool(plan))
             st.write("Start a guided session with private on-device pose tracking.")
             remaining=[i for i in plan if not any(_complete(r,i) for r in current)]
-            if remaining:
-                st.button("Start today's routine",type="primary",width="stretch",on_click=_launch_plan,args=(remaining,))
+            if checkpoint:
+                name=checkpoint["entries"][checkpoint["index"]][0];reps=checkpoint["workout"]["reps"]
+                st.button("Resume today's routine",type="primary",width="stretch",on_click=_resume_plan,args=(checkpoint,ref.isoformat()))
+                st.caption(f"Continue {name} from {reps} {'seconds' if name=='Plank' else 'reps'}.")
+            elif remaining:
+                st.button("Start today's routine",type="primary",width="stretch",on_click=_launch_plan,args=(plan,[i["exercise_name"] for i in plan if i not in remaining]))
                 st.caption(f"{len(remaining)} exercises in saved order. No repeated setup.")
             elif plan:
                 st.success("Today's routine is complete!")
                 st.button("Repeat today's routine",type="primary",width="stretch",on_click=_launch_plan,args=(plan,))
-                st.button("Start a different workout",width="stretch",on_click=_launch)
             else:
-                st.button("Start a workout",type="primary",width="stretch",on_click=_launch)
+                st.caption("Choose your exercises using the plus in Today's plan.")
     st.caption("Train at your own pace. Rest days are part of a healthy routine.")
+def _toggle_planned(key,exercise):
+    chosen=list(st.session_state[key])
+    if exercise in chosen:chosen.remove(exercise)
+    else:chosen.append(exercise)
+    st.session_state[key]=chosen
+
 def planner(uid,exercises):
     p=get_profile(uid);ref=today(p["tz"])
     _title("PLAN YOUR TRAINING","Daily workout plan","Choose any combination, set a goal, and save your routine.")
@@ -124,29 +170,36 @@ def planner(uid,exercises):
         st.subheader("Choose your training day")
         day=st.date_input("Plan date",ref,width="stretch")
         saved=get_day_plan(uid,day.isoformat());default=[r["exercise_name"] for r in saved];targets={r["exercise_name"]:r for r in saved}
-        chosen=st.multiselect("Choose exercises",exercises,default=default,key=f"plan-{day}")
+        key=f"visual-plan-{uid}-{day}"
+        if key not in st.session_state:st.session_state[key]=default
+        chosen=st.session_state[key]
+        st.caption("Select movements in the order you want to train. Tap a selected card again to remove it.")
+    st.subheader("Choose exercises")
+    for base in range(0,len(exercises),3):
+        cols=st.columns(3,gap="medium")
+        for offset,ex in enumerate(exercises[base:base+3]):
+            with cols[offset]:
+                selected=ex in chosen
+                with st.container(border=True,key=f"plan-choice-{base+offset}"):
+                    motion_image(ex)
+                    st.markdown(f'<div class="plan-choice-name"><strong>{escape(ex)}</strong><small>{f"Selected #{chosen.index(ex)+1}" if selected else "Tap to add"}</small></div>',unsafe_allow_html=True)
+                    st.button("Selected" if selected else "Add exercise",icon=":material/check:" if selected else ":material/add:",type="primary" if selected else "secondary",width="stretch",key=f"plan-toggle-{ex}",help=f"{'Remove' if selected else 'Add'} {ex}",on_click=_toggle_planned,args=(key,ex))
+
     entries=[]
     if chosen:st.subheader("Set your targets")
     for index,ex in enumerate(chosen):
         with st.container(border=True,key=f"plan-exercise-{index}"):
-            pic,info,a,b=st.columns([.95,1.35,1,1],vertical_alignment="center",gap="medium")
+            pic,info,a,b,remove=st.columns([.9,1.3,1,1,.35],vertical_alignment="center",gap="medium")
             with pic:motion_image(ex,compact=True)
             with info:
                 st.markdown(f'<div class="routine-title"><strong>{escape(ex)}</strong><small>Set your goal</small></div>',unsafe_allow_html=True)
             old=targets.get(ex,{})
             sets=a.number_input("Sets",1,20,int(old.get("sets",3)),1,key=f"p-s-{day}-{ex}")
             target=b.number_input("Seconds per set" if ex=="Plank" else "Reps per set",1,180 if ex=="Plank" else 50,int(old.get("target",30 if ex=="Plank" else 10)),1,key=f"p-r-{day}-{ex}")
+            remove.button("",icon=":material/delete_outline:",key=f"plan-target-remove-{ex}",help=f"Remove {ex} from the draft plan",width="content",on_click=_toggle_planned,args=(key,ex))
             entries.append((ex,int(sets),int(target)))
-    if st.button("Save daily plan",type="primary",width="stretch"):
-        set_day_plan(uid,day.isoformat(),entries);st.success("Daily plan saved.")
-    if saved:
-        st.divider();st.subheader("Your saved routine")
-        if day==ref:st.button("Start saved routine",type="primary",width="stretch",on_click=_launch_plan,args=(saved,))
-        for r in saved:
-            pic,a,b=st.columns([0.8,2,1],vertical_alignment="center")
-            with pic:motion_image(r["exercise_name"],compact=True)
-            a.write(r["exercise_name"]);a.caption(f"{r['sets']} sets × {r['target']} "+("sec" if r["exercise_name"]=="Plank" else "reps"))
-            b.button("Train",key=f"plan-launch-{day}-{r['exercise_name']}",on_click=_launch,args=(r["exercise_name"],r["sets"],r["target"]))
+    if st.session_state.get("plan_error"):st.error(st.session_state.pop("plan_error"))
+    st.button("Save daily plan",type="primary",width="stretch",on_click=_save_plan,args=(uid,day.isoformat(),entries))
 def progress(uid):
     p=get_profile(uid);rows=get_users_exercises(uid);ref=today(p["tz"])
     _title("YOUR PROGRESS","Workout progress","Your activity, calendar, and saved training history.")

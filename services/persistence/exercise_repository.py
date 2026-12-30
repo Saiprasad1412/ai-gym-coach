@@ -1,5 +1,5 @@
 """Account-scoped workout storage. No raw camera data is stored."""
-import os,re,hashlib,hmac,secrets,sqlite3,contextlib
+import os,re,hashlib,hmac,secrets,sqlite3,contextlib,json
 from pathlib import Path
 from datetime import datetime,timezone
 from services.tracking.fitness import MET,TIMEZONES,kcal_estimate,workout_day
@@ -30,6 +30,7 @@ def init_db():
         db.execute("CREATE TABLE IF NOT EXISTS gym_profiles (user_id TEXT PRIMARY KEY REFERENCES gym_users(id) ON DELETE CASCADE,display_name TEXT NOT NULL DEFAULT '',height_cm REAL,weight_kg REAL,tz TEXT NOT NULL DEFAULT 'Asia/Kolkata')")
         db.execute("CREATE TABLE IF NOT EXISTS gym_workout_details (workout_id TEXT PRIMARY KEY REFERENCES gym_workouts(id) ON DELETE CASCADE,active_seconds INTEGER NOT NULL DEFAULT 0,hold_seconds INTEGER NOT NULL DEFAULT 0,kcal REAL,local_day TEXT NOT NULL)")
         db.execute("CREATE TABLE IF NOT EXISTS gym_daily_plan (user_id TEXT NOT NULL REFERENCES gym_users(id) ON DELETE CASCADE,day TEXT NOT NULL,exercise_name TEXT NOT NULL,sets INTEGER NOT NULL,target INTEGER NOT NULL,position INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(user_id,day,exercise_name))")
+        db.execute("CREATE TABLE IF NOT EXISTS gym_routine_resume (user_id TEXT NOT NULL REFERENCES gym_users(id) ON DELETE CASCADE,day TEXT NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(user_id,day))")
         if db.pg:db.execute("ALTER TABLE gym_daily_plan ADD COLUMN IF NOT EXISTS position INTEGER NOT NULL DEFAULT 0")
         elif "position" not in {r["name"] for r in db.execute("PRAGMA table_info(gym_daily_plan)").fetchall()}:db.execute("ALTER TABLE gym_daily_plan ADD COLUMN position INTEGER NOT NULL DEFAULT 0")
 def normalize(x):return x.strip().lower()
@@ -92,13 +93,26 @@ def save_profile(user_id,display_name,height,weight,tz):
     if weight is not None and not 20<=weight<=350:raise ValueError("Enter weight in kg between 20 and 350.")
     if tz not in TIMEZONES:raise ValueError("Select a listed timezone.")
     with connection() as db:db.execute("INSERT INTO gym_profiles(user_id,display_name,height_cm,weight_kg,tz) VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET display_name=excluded.display_name,height_cm=excluded.height_cm,weight_kg=excluded.weight_kg,tz=excluded.tz",(user_id,display_name.strip()[:60],height,weight,tz))
-def save_workout(user_id,session_id,exercise_name,reps,sets,seconds,active_seconds=0,hold_seconds=0):
+def save_workout(user_id,session_id,exercise_name,reps,sets,seconds,active_seconds=0,hold_seconds=0,resume=False):
     if not user_id or not session_id or min(reps,sets,seconds,active_seconds,hold_seconds)<0:raise ValueError("Invalid workout")
     profile=get_profile(user_id);active_seconds=min(int(seconds),int(active_seconds));now=_now()
     kcal=kcal_estimate(exercise_name,profile["weight_kg"],active_seconds)
     with connection() as db:
         cur=db.execute("INSERT INTO gym_workouts(id,user_id,exercise_name,reps,sets,time,created_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING",(session_id,user_id,exercise_name,int(reps),int(sets),int(seconds),now))
         if cur.rowcount==1:db.execute("INSERT INTO gym_workout_details(workout_id,active_seconds,hold_seconds,kcal,local_day) VALUES(?,?,?,?,?)",(session_id,active_seconds,int(hold_seconds),kcal,workout_day(now,profile["tz"])))
+        elif resume:
+            # Update only the authenticated user's original attempt; never append
+            # already-counted reps or change its original date.
+            cur=db.execute("UPDATE gym_workouts SET reps=?,sets=?,time=? WHERE id=? AND user_id=? AND exercise_name=? AND reps<=? AND sets<=? AND time<=?",(int(reps),int(sets),int(seconds),session_id,user_id,exercise_name,int(reps),int(sets),int(seconds)))
+            if cur.rowcount==1:db.execute("UPDATE gym_workout_details SET active_seconds=?,hold_seconds=?,kcal=? WHERE workout_id=? AND hold_seconds<=? AND active_seconds<=?",(active_seconds,int(hold_seconds),kcal,session_id,int(hold_seconds),active_seconds))
+def get_routine_resume(user_id,day):
+    with connection() as db:row=db.execute("SELECT payload FROM gym_routine_resume WHERE user_id=? AND day=?",(user_id,day)).fetchone()
+    return json.loads(row["payload"]) if row else None
+def save_routine_resume(user_id,day,payload):
+    with connection() as db:db.execute("INSERT INTO gym_routine_resume(user_id,day,payload) VALUES(?,?,?) ON CONFLICT(user_id,day) DO UPDATE SET payload=excluded.payload",(user_id,day,json.dumps(payload)))
+def clear_routine_resume(user_id,day):
+    with connection() as db:db.execute("DELETE FROM gym_routine_resume WHERE user_id=? AND day=?",(user_id,day))
+
 def get_users_exercises(user_id):
     if not user_id:return []
     profile=get_profile(user_id)
@@ -111,6 +125,8 @@ def set_day_plan(user_id,day,entries):
     for exercise,sets,target in entries:
         if exercise not in MET or not 1<=sets<=20 or not (1<=target<=180 if exercise=="Plank" else 1<=target<=50):raise ValueError("Invalid plan target.")
     with connection() as db:
+        previous=[(r["exercise_name"],r["sets"],r["target"]) for r in db.execute("SELECT exercise_name,sets,target FROM gym_daily_plan WHERE user_id=? AND day=? ORDER BY position,exercise_name",(user_id,day)).fetchall()]
+        if previous!=[tuple(e) for e in entries]:db.execute("DELETE FROM gym_routine_resume WHERE user_id=? AND day=?",(user_id,day))
         db.execute("DELETE FROM gym_daily_plan WHERE user_id=? AND day=?",(user_id,day))
         for position,(exercise,sets,target) in enumerate(entries):db.execute("INSERT INTO gym_daily_plan(user_id,day,exercise_name,sets,target,position) VALUES(?,?,?,?,?,?)",(user_id,day,exercise,sets,target,position))
 def get_day_plan(user_id,day):
