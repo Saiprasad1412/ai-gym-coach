@@ -6,3 +6,275 @@
 /* Navy / cool teal with warm streak accents. */
 [data-testid="stAppViewContainer"]{background:radial-gradient(ellipse at 85% 0%,#18343f 0,transparent 37%),#101923!important;color:#f1f5f8}.eyebrow{color:#5ee4ce}.brand span{background:#5ee4ce;color:#123239}.brand small{color:#5ee4ce}.muted{color:#a7b7c6}.feature-pills span{background:#18383c;color:#87f0da;border-color:#2d6263}[data-testid="stVerticalBlock"][style*="border"]{background:#172430;border-color:#2c4653!important}[data-testid="stMetric"]{background:#14232f;border-color:#294553}[data-testid="stMetricValue"]{color:#eef7fa}.stButton>button[kind="primary"]{background:#61e3cc;color:#102d35}.stButton>button[kind="primary"]:hover{background:#a0f8e7;color:#102d35}.camera-placeholder{background:#14242d;border-color:#314653}.camera-icon{color:#60e3ce}.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin:14px 0}.cal-head{text-align:center;color:#9aaebd;font-weight:650;font-size:.79rem;padding:8px 0}.cal-cell{min-width:0;border:1px solid #29404e;background:#152530;border-radius:9px;min-height:82px;padding:9px;display:flex;flex-direction:column;gap:3px;color:#e5eef1}.cal-cell small{font-size:.69rem;color:#9baeb8;line-height:1.2;white-space:nowrap}.cal-cell.active{border-color:#ad7040;background:linear-gradient(150deg,#312b22,#222e34)}.cal-cell.active small{color:#ffbc80}.cal-cell.today{outline:2px solid #5ee4ce;outline-offset:-2px}.cal-cell.blank{border-color:transparent;background:transparent}.cal-cell b{font-size:.91rem}div[data-testid="stButtonGroup"] [role="group"]{flex-wrap:wrap!important}@media(max-width:640px){.cal-grid{gap:3px}.cal-cell{min-height:62px;padding:4px;gap:2px;border-radius:6px}.cal-cell small{font-size:.58rem;white-space:normal}.cal-head{font-size:.67rem}.cal-cell b{font-size:.78rem}div[data-testid="stButtonGroup"] button{font-size:.8rem!important;padding:6px 7px!important}}
 
+
+/* GymCoach athletic identity: lime, graphite, and orange activity markers. */
+[data-testid="stAppViewContainer"]{background:radial-gradient(ellipse at 92% 0%,#343e26 0,transparent 33%),#151816!important;color:#f5f7f0}
+.block-container{max-width:1320px}
+.hero-title{font-weight:850;letter-spacing:-.065em;color:#f5f7f0}
+.eyebrow,.brand small{color:#c9f765;letter-spacing:.15em;font-weight:850}
+.brand span{background:#c9f765;color:#151816;border-radius:7px;transform:skew(-5deg);display:inline-block}
+.brand em{font-size:.64rem;letter-spacing:.1em;color:#a6b498;font-style:normal;margin-left:10px}
+.muted{color:#b2bcb0}.feature-pills span{background:#303c26;color:#d1f986;border-color:#495c34}
+[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stVerticalBlock"][style*="border"]{background:#202520!important;border-color:#3b4738!important;border-radius:14px!important}
+[data-testid="stMetric"]{background:#232a22;border:1px solid #3e4b37;border-top:2px solid #b7ed64}
+[data-testid="stMetricValue"]{color:#f5f7f0;font-weight:800}
+.stButton>button,.stDownloadButton>button{border-radius:7px;min-height:44px;font-weight:800}
+.stButton>button[kind="primary"]{background:#c9f765;color:#161b12;border:0}
+.stButton>button[kind="primary"]:hover{background:#e3ffad;color:#151816}
+div[data-testid="stButtonGroup"] [role="group"]{gap:5px;flex-wrap:wrap!important}
+div[data-testid="stButtonGroup"] button{border-radius:7px!important;font-weight:750}
+.camera-placeholder{background:repeating-linear-gradient(90deg,#e8ffb506 0px,#e8ffb506 1px,transparent 1px,transparent 32px),#171c17;border-color:#4d5b42}
+.camera-icon{color:#c9f765}.camera-placeholder p{color:#b2bcb0}
+.cal-cell{background:#20271f;border-color:#3d4935;color:#f3f5ee}.cal-cell.active{background:#393023;border-color:#c78c4b}.cal-cell.today{outline-color:#c9f765}
+.movement-visual{display:block;width:100%;max-height:240px;aspect-ratio:260/178;object-fit:contain;border-radius:12px}
+.movement-thumb{width:100%;max-width:110px;aspect-ratio:260/178;object-fit:contain;border-radius:7px;display:block}
+.demo-label{display:flex;justify-content:space-between;gap:6px;color:#c9f765;font-size:.72rem;font-weight:850;letter-spacing:.10em;margin-top:4px}
+.demo-label span{color:#b1b8ad;font-weight:600;font-size:.63rem;letter-spacing:.06em}
+@media(max-width:640px){.brand em{display:none}.movement-visual{max-height:205px}.movement-thumb{max-width:88px}.block-container{padding:1rem .85rem}.hero-title{font-size:2.2rem}}
+
+/* Crisp dashboard and training navigation. */
+[data-testid="stMetric"]{min-height:92px!important}[data-testid="stMetricValue"]{font-size:1.85rem!important}[data-testid="stButtonGroup"]{padding:6px 8px;background:#242b21;border:1px solid #3d4737;border-radius:10px;width:fit-content;max-width:100%}[data-testid="stButtonGroup"] button{border-color:transparent!important;min-height:38px!important}[data-testid="stButtonGroup"] button[aria-pressed="true"]{background:#c9f765!important;color:#151816!important;border-color:#c9f765!important}.stButton>button:focus-visible{outline:2px solid #c9f765!important;outline-offset:2px}@media(max-width:640px){[data-testid="stMetric"]{min-height:65px!important}[data-testid="stMetricValue"]{font-size:1.4rem!important}}
+
+
+/* Second visual pass: aligned cards, clearer hierarchy and responsive guides. */
+.block-container{max-width:1320px!important;padding-top:1.5rem!important}
+.hero-title{font-size:clamp(2.15rem,4.5vw,3.25rem)!important;line-height:1.1!important;margin:.22rem 0 .4rem}
+.eyebrow{margin:.4rem 0 .25rem}
+[data-testid="stButtonGroup"]{margin-bottom:.1rem}
+[data-testid="stVerticalBlockBorderWrapper"]{min-width:0}
+[class*="st-key-exercise-card-"]{min-width:0}
+.exercise-tile-info{display:flex;flex-direction:column;min-height:133px;padding:4px 1px 0;gap:6px}
+.exercise-tile-info h3{font-size:1.15rem!important;line-height:1.23!important;min-height:2.85rem;margin:0!important;padding:0!important;letter-spacing:-.02em;display:flex;align-items:center}
+.exercise-tile-info p{font-size:.82rem;line-height:1.45;color:#b6c2b0;margin:0!important;min-height:2.5rem}
+.exercise-category{color:#d3f6a7;font-size:.66rem;font-weight:800;letter-spacing:.10em}
+.movement-visual{display:block;width:100%;height:auto;max-height:220px;aspect-ratio:280/204;object-fit:contain;background:#1b231a;border-radius:11px}
+.movement-thumb{width:100%;height:auto;max-width:108px;aspect-ratio:280/204;object-fit:contain;border-radius:7px}
+.st-key-training-controls .movement-visual{max-height:246px}
+.st-key-dashboard-start .movement-visual{max-height:172px}
+.st-key-training-controls [data-testid="stToggle"]{margin:0!important}
+.st-key-training-controls [data-testid="stMarkdownContainer"] p{margin-bottom:.15rem!important}
+.active-exercise{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border:1px solid #495d39;background:#2b3824;border-radius:8px}
+.active-exercise b{font-size:1.1rem;color:#f3fae9}.active-exercise span{font-size:.67rem;font-weight:700;color:#d8f2ad;letter-spacing:.04em}
+.demo-label{padding-top:4px;border-top:1px solid #41503c;margin-top:4px;line-height:1.45}
+.st-key-daily-summary,.st-key-dashboard-start{min-height:290px}
+[data-testid="stMetric"]{overflow:hidden;min-height:88px!important}
+[data-testid="stMetricValue"]{font-variant-numeric:tabular-nums}
+div[data-testid="stHorizontalBlock"]:has(.st-key-training-camera){align-items:flex-start!important}
+@media(max-width:760px){
+ .block-container{padding-top:.8rem!important}
+ .exercise-tile-info{min-height:0}.exercise-tile-info h3,.exercise-tile-info p{min-height:0}
+ .movement-visual{max-height:206px}.movement-thumb{max-width:80px}
+ .st-key-daily-summary,.st-key-dashboard-start{min-height:0}
+ .st-key-training-controls .movement-visual{max-height:220px}
+ div[data-testid="stHorizontalBlock"]:has(.st-key-training-camera){flex-direction:column!important}
+ div[data-testid="stHorizontalBlock"]:has(.st-key-training-camera)>div{width:100%!important;flex:1 1 100%!important}
+ .active-exercise{flex-wrap:wrap}
+}
+
+/* Third pass: coherent card grid with consistent action positions. */
+.section-kicker{color:#c9f765;font-size:.69rem;font-weight:850;letter-spacing:.14em;line-height:1.2}
+.st-key-training-controls,.st-key-training-camera,.st-key-training-guide,.st-key-training-progress,.st-key-daily-summary,.st-key-dashboard-start{padding:1rem!important;border:1px solid #414b38!important;background:linear-gradient(145deg,#242b22,#1d221d)!important;border-radius:16px!important;min-width:0;box-sizing:border-box}
+.st-key-training-controls h3,.st-key-training-camera h3,.st-key-training-guide h3,.st-key-daily-summary h3,.st-key-dashboard-start h3{padding:0!important;line-height:1.2!important;font-size:1.28rem!important;letter-spacing:-.035em}
+div[data-testid="stHorizontalBlock"]:has(>div .st-key-daily-summary):has(>div .st-key-dashboard-start),div[data-testid="stHorizontalBlock"]:has(>div .st-key-training-camera):has(>div .st-key-training-guide){align-items:stretch!important}
+div[data-testid="stHorizontalBlock"]:has(>div .st-key-daily-summary):has(>div .st-key-dashboard-start)>div,div[data-testid="stHorizontalBlock"]:has(>div .st-key-training-camera):has(>div .st-key-training-guide)>div{display:flex!important;flex-direction:column!important;min-width:0!important}
+.st-key-daily-summary,.st-key-dashboard-start,.st-key-training-camera,.st-key-training-guide{flex:1!important;height:100%!important;min-height:0!important}
+
+.st-key-daily-summary [data-testid="stVerticalBlock"],.st-key-dashboard-start [data-testid="stVerticalBlock"]{min-width:0}
+.st-key-daily-summary>div>div[data-testid="stElementContainer"]:last-child,.st-key-dashboard-start>div>div[data-testid="stElementContainer"]:last-child{margin-top:auto}
+.st-key-dashboard-start .movement-visual{max-height:210px;aspect-ratio:280/204;background:#182017}
+.plan-empty{min-height:213px;display:grid;place-content:center;text-align:center;justify-items:center;gap:.55rem;padding:1.15rem;background:#191f19;border:1px dashed #4b5c40;border-radius:11px}
+.plan-empty-icon{height:42px;width:42px;display:grid;place-content:center;color:#c9f765;border:1px solid #657c46;border-radius:50%;font-size:1.6rem}
+.plan-empty strong{font-size:1.1rem;color:#f3f7ee}.plan-empty p{font-size:.85rem;color:#aab5a5;line-height:1.55;max-width:245px;margin:0}
+[class*="st-key-dash-routine-"]{padding:6px 0;border-bottom:1px solid #3b4738}
+.st-key-training-camera .camera-placeholder{min-height:286px;aspect-ratio:4/3;padding:1.3rem}
+.st-key-training-guide .movement-visual{width:100%;max-height:340px;aspect-ratio:280/204}
+.st-key-training-guide .demo-label{border:0;padding:0}
+.st-key-training-progress [data-testid="stMetric"]{min-height:94px}
+.st-key-training-controls .stButton button{min-height:46px}
+@media(max-width:760px){
+  div[data-testid="stHorizontalBlock"]:has(>div .st-key-daily-summary):has(>div .st-key-dashboard-start),div[data-testid="stHorizontalBlock"]:has(>div .st-key-training-camera):has(>div .st-key-training-guide){flex-direction:column!important}
+  div[data-testid="stHorizontalBlock"]:has(>div .st-key-daily-summary):has(>div .st-key-dashboard-start)>div,div[data-testid="stHorizontalBlock"]:has(>div .st-key-training-camera):has(>div .st-key-training-guide)>div{width:100%!important;flex:1 1 auto!important}
+  .st-key-training-controls,.st-key-training-camera,.st-key-training-guide,.st-key-training-progress,.st-key-daily-summary,.st-key-dashboard-start{padding:.8rem!important}
+  .st-key-training-camera .camera-placeholder{min-height:180px;aspect-ratio:16/11;padding:1rem}
+  .st-key-training-guide .movement-visual{max-height:245px}
+  .plan-empty{min-height:165px}
+}
+
+/* Stretch the actual Streamlit layout wrappers, not only the inner cards. */
+[data-testid="stLayoutWrapper"]:has(> .st-key-daily-summary),[data-testid="stLayoutWrapper"]:has(> .st-key-dashboard-start),[data-testid="stLayoutWrapper"]:has(> .st-key-training-camera),[data-testid="stLayoutWrapper"]:has(> .st-key-training-guide){flex:1 1 auto!important;align-self:stretch!important}
+.st-key-daily-summary,.st-key-dashboard-start,.st-key-training-camera,.st-key-training-guide{height:auto!important;flex:1 1 auto!important}
+.st-key-daily-summary>div[data-testid="stElementContainer"]:last-child,.st-key-dashboard-start>div[data-testid="stElementContainer"]:last-child{margin-top:auto!important}
+.hero-title{padding:0!important;margin:.25rem 0 .25rem!important}
+.st-key-training-camera .camera-placeholder{max-height:340px;min-height:268px;aspect-ratio:16/10}
+.st-key-training-guide .movement-visual{max-height:285px}
+.st-key-daily-summary,.st-key-dashboard-start{gap:.65rem!important}
+.st-key-training-controls,.st-key-training-camera,.st-key-training-guide,.st-key-training-progress{gap:.65rem!important}
+.st-key-dashboard-start .movement-visual{max-height:200px}
+@media(max-width:760px){.st-key-training-camera .camera-placeholder{min-height:180px;max-height:260px}.st-key-training-guide .movement-visual{max-height:230px}.st-key-daily-summary,.st-key-dashboard-start,.st-key-training-camera,.st-key-training-guide{flex:0 1 auto!important}}
+
+@media(max-width:760px){
+ .st-key-dashboard-metrics [data-testid="stHorizontalBlock"],.st-key-training-progress [data-testid="stHorizontalBlock"]{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px!important}
+ .st-key-dashboard-metrics [data-testid="stColumn"],.st-key-training-progress [data-testid="stColumn"]{width:100%!important;min-width:0!important}
+ .st-key-dashboard-metrics [data-testid="stMetric"],.st-key-training-progress [data-testid="stMetric"]{padding:8px!important;min-height:77px!important}
+ .st-key-dashboard-metrics [data-testid="stMetricLabel"] p,.st-key-training-progress [data-testid="stMetricLabel"] p{font-size:.68rem!important;white-space:normal!important;line-height:1.2}
+ .st-key-dashboard-metrics [data-testid="stMetricValue"],.st-key-training-progress [data-testid="stMetricValue"]{font-size:1.25rem!important;letter-spacing:-.035em}
+ .st-key-training-controls [data-testid="stHorizontalBlock"]:has([data-testid="stSelectbox"]){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
+ .st-key-training-controls [data-testid="stHorizontalBlock"]:has([data-testid="stSelectbox"])>div{width:100%!important;min-width:0!important}
+ .st-key-training-controls [data-testid="stHorizontalBlock"]:has([data-testid="stSelectbox"])>div:first-child{grid-column:1/-1}
+}
+/* GymCoach visual system — generous rhythm, athletic contrast, and responsive surfaces. */
+:root{--gym-bg:#141819;--gym-panel:#202627;--gym-panel-soft:#262f2d;--gym-line:#3a4642;--gym-accent:#d1f866;--gym-text:#f5f7f1;--gym-muted:#b6c1bb}
+[data-testid="stAppViewContainer"]{color:var(--gym-text);background:radial-gradient(ellipse at 90% -10%,#33472b 0,transparent 37%),linear-gradient(158deg,#161b1c,#111516)!important}
+[data-testid="stHeader"]{display:none!important}
+.block-container{max-width:1320px!important;padding:2.15rem 2.75rem 4rem!important}
+.app-brand-bar{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 0 10px;border-bottom:1px solid #ffffff12}
+.brand{font-size:1.75rem;font-weight:850;letter-spacing:-.05em;display:flex;align-items:center;gap:.38rem;color:#f5f7f0}.brand span{display:grid;place-items:center;width:45px;height:45px;margin-right:6px;background:linear-gradient(135deg,#e6ff9b,#bce846);border-radius:13px;color:#172018;transform:skew(-5deg);padding:0;font-size:1.35rem}.brand small{color:#d1f866;font-size:.75rem;letter-spacing:.13em}
+.brand-tagline{font-size:.67rem;letter-spacing:.15em;font-weight:750;color:#aeb9ac}.brand-tagline i{color:var(--gym-accent);font-style:normal;margin:0 7px}
+.st-key-nav [data-testid="stButtonGroup"]{width:100%!important;max-width:none!important;box-sizing:border-box;padding:7px 9px;background:#1d2422;border:1px solid #38433a;border-radius:14px;margin:3px 0 10px}
+.st-key-nav [role="group"]{display:flex!important;gap:7px!important;width:100%;flex-wrap:wrap!important}
+.st-key-nav [role="group"] button{flex:1;min-height:43px!important;border-radius:9px!important;padding:10px 15px!important;white-space:nowrap;font-weight:700!important;font-size:.9rem!important}
+.st-key-nav button[kind="segmented_controlActive"],.st-key-nav button[aria-pressed="true"]{background:var(--gym-accent)!important;color:#182015!important;border-color:var(--gym-accent)!important}
+.eyebrow{color:var(--gym-accent);font-size:.72rem;letter-spacing:.17em;font-weight:850;margin:1rem 0 .75rem!important}
+.hero-title{color:var(--gym-text);font-size:clamp(2.1rem,4.2vw,3.15rem)!important;font-weight:850;letter-spacing:-.055em!important;line-height:1.13!important;margin:0 0 .65rem!important;padding:0!important}
+.muted{color:var(--gym-muted);font-size:1.04rem;line-height:1.65;margin:.85rem 0 0!important;max-width:780px}
+[data-testid="stMarkdownContainer"] p{line-height:1.58}
+[data-testid="stCaptionContainer"] p{color:var(--gym-muted)!important;line-height:1.55!important;font-size:.84rem}
+.section-kicker{color:var(--gym-accent);font-size:.7rem;font-weight:850;letter-spacing:.14em;line-height:1.4;margin:0 0 2px}
+[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stVerticalBlock"][style*="border"]{background:linear-gradient(145deg,#252d2b,#202627)!important;border-color:var(--gym-line)!important;border-radius:18px!important}
+.st-key-training-controls,.st-key-training-camera,.st-key-training-guide,.st-key-training-progress,.st-key-daily-summary,.st-key-dashboard-start,.st-key-profile-details,.st-key-bmi-overview,.st-key-account-actions,.st-key-plan-picker,.st-key-login-card,[class*="st-key-plan-exercise-"],[class*="st-key-exercise-card-"]{
+ border:1px solid var(--gym-line)!important;background:linear-gradient(140deg,#25302b 0%,#212728 68%)!important;border-radius:19px!important;padding:22px!important;box-sizing:border-box;min-width:0;align-items:stretch!important;row-gap:16px!important;
+ box-shadow:0 10px 24px #00000015;
+}
+:is(.st-key-training-controls,.st-key-training-camera,.st-key-training-guide,.st-key-training-progress,.st-key-daily-summary,.st-key-dashboard-start,.st-key-profile-details,.st-key-bmi-overview,.st-key-account-actions,.st-key-plan-picker,.st-key-login-card,[class*="st-key-plan-exercise-"],[class*="st-key-exercise-card-"])> [data-testid="stElementContainer"]{margin:0!important;min-width:0;flex-shrink:0}
+:is(.st-key-training-controls,.st-key-training-camera,.st-key-training-guide,.st-key-daily-summary,.st-key-dashboard-start,.st-key-profile-details,.st-key-bmi-overview,.st-key-account-actions,.st-key-plan-picker,.st-key-login-card) h3{font-size:1.35rem!important;line-height:1.3!important;letter-spacing:-.025em;padding:0!important;margin:0 0 .25rem!important}
+.st-key-daily-summary,.st-key-dashboard-start,.st-key-training-camera,.st-key-training-guide{height:auto!important;flex:1 1 auto!important}
+.st-key-daily-summary>div[data-testid="stElementContainer"]:last-child,.st-key-dashboard-start>div[data-testid="stElementContainer"]:last-child{margin-top:auto!important}
+.st-key-dashboard-start .movement-visual,.st-key-training-guide .movement-visual{display:block;width:100%;height:auto;max-height:300px;aspect-ratio:280/204;object-fit:contain;background:#171e1c;border:1px solid #3b493f;border-radius:15px;margin:0}
+.st-key-dashboard-start .movement-visual{max-height:240px}
+.st-key-training-camera .camera-placeholder{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:290px;max-height:390px;aspect-ratio:16/10;padding:24px;background:repeating-linear-gradient(90deg,#ffffff04 0px,#ffffff04 1px,transparent 1px,transparent 32px),linear-gradient(150deg,#151c1b,#101617);border:1px dashed #51634f;border-radius:16px;gap:10px}
+.camera-placeholder h3,.camera-placeholder p{margin:0!important;line-height:1.5!important;padding:0!important}
+.camera-icon{color:var(--gym-accent);font-size:2.7rem;line-height:1}
+.plan-empty,.history-empty{min-height:190px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;justify-items:center;padding:24px;background:#19201e;border:1px dashed #52644c;border-radius:15px}
+.plan-empty strong,.history-empty strong{font-size:1.12rem;color:var(--gym-text)}.plan-empty p,.history-empty p{font-size:.9rem;color:var(--gym-muted);max-width:285px;line-height:1.6;margin:0!important}.history-empty{min-height:155px}
+.plan-empty-icon{width:44px;height:44px;display:grid;place-items:center;color:var(--gym-accent);border:1px solid #6b8649;border-radius:50%;font-size:1.42rem;background:#273824}
+[class*="st-key-dash-routine-"]{padding:10px 0 14px;border-bottom:1px solid #ffffff16;row-gap:10px}
+.movement-thumb{max-width:110px;display:block;width:100%;height:auto;aspect-ratio:280/204;object-fit:contain;border-radius:10px;background:#1a211b}
+[class*="st-key-plan-exercise-"] .movement-thumb{max-width:170px}
+[data-testid="stMetric"]{background:linear-gradient(150deg,#2a352c,#222929)!important;border:1px solid #495746;border-top:3px solid #c9f765!important;border-radius:15px!important;padding:16px!important;min-height:107px!important;overflow:hidden}
+[data-testid="stMetricValue"]{color:var(--gym-text)!important;font-size:1.8rem!important;font-weight:850;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+[data-testid="stMetricLabel"]{color:var(--gym-muted)!important}
+[data-testid="stMetricLabel"] p{font-size:.82rem!important;line-height:1.35!important}
+.stButton>button,.stDownloadButton>button,[data-testid="stFormSubmitButton"] button{border-radius:11px!important;min-height:46px!important;padding:10px 16px!important;font-weight:750!important}
+.stButton>button[kind="primary"],[data-testid="stFormSubmitButton"] button[kind="primaryFormSubmit"]{background:var(--gym-accent)!important;color:#1b2415!important;border:0!important;box-shadow:0 5px 13px #a4db2c18}
+.stButton>button[kind="primary"]:hover,[data-testid="stFormSubmitButton"] button[kind="primaryFormSubmit"]:hover{background:#e1ff9d!important}
+.stButton>button:not([kind="primary"]){background:#29322d;border-color:#4a5b4a;color:var(--gym-text)}
+.stButton>button:not([kind="primary"]):hover{border-color:var(--gym-accent);color:var(--gym-accent)}
+.stButton>button:focus-visible{outline:2px solid var(--gym-accent)!important;outline-offset:2px}
+[data-testid="stTextInput"] input,[data-testid="stNumberInput"] input,[data-testid="stDateInput"] input{border-radius:9px!important;min-height:43px!important}
+[data-testid="stProgress"] div[role="progressbar"]>div{background:var(--gym-accent)!important}
+.st-key-training-controls [data-testid="stToggle"],.st-key-training-guide [data-testid="stToggle"]{margin:0!important}
+.demo-label{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--gym-accent);font-size:.73rem;letter-spacing:.09em;font-weight:800;border:0!important;margin:0!important;padding:0!important}
+.demo-label span{color:var(--gym-muted);font-size:.65rem}
+.motion-image,.movement-visual{display:block;width:100%;height:auto;max-height:240px;aspect-ratio:280/204;object-fit:contain;background:#171e1c;border-radius:14px}
+.exercise-tile-info{display:flex;flex-direction:column;gap:10px!important;min-height:126px;padding:2px 0 0!important}
+.exercise-tile-info h3{font-size:1.18rem!important;line-height:1.34!important;letter-spacing:-.02em!important;margin:0!important;padding:0!important;min-height:2.9rem;display:flex;align-items:center}
+.exercise-tile-info p{font-size:.85rem!important;line-height:1.5!important;color:var(--gym-muted);margin:0!important;min-height:2.6rem}
+.exercise-category{color:#d6f79b;letter-spacing:.11em;font-size:.69rem}
+.bmi-illustration{display:block;width:100%;max-width:320px;height:auto;border-radius:17px;border:1px solid #3b4841;background:#181e20}
+.bmi-range{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:10px;background:#19201e;border:1px solid #42513e;border-radius:11px;padding:13px 15px}
+.bmi-range span{font-size:.68rem;letter-spacing:.08em;font-weight:750;color:#b6c1bb}.bmi-range strong{color:#d1f866;font-size:1.1rem}
+.cal-grid{background:#1d2423;border:1px solid #3a4642;padding:14px;border-radius:16px;gap:9px;margin:8px 0 18px}
+.cal-head{font-size:.8rem;font-weight:750;color:var(--gym-muted);padding:10px 0}
+.cal-cell{background:#26302b;border:1px solid #3f4e41;color:var(--gym-text);border-radius:10px;min-height:88px;padding:10px}
+.cal-cell.active{background:linear-gradient(135deg,#4a3828,#30342b);border-color:#b87d45}.cal-cell.active small{color:#ffbf82}.cal-cell.today{outline:2px solid var(--gym-accent);outline-offset:-2px}
+.cal-cell small{color:var(--gym-muted);font-size:.7rem;white-space:normal}.cal-cell.blank{background:transparent;border-color:transparent}
+.st-key-login-card{padding:26px!important;row-gap:18px!important}
+.st-key-login-illustration .movement-visual{max-height:210px;width:100%;max-width:400px;background:transparent;border:0}
+.feature-pills{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 14px}.feature-pills span{border:1px solid #586d43;background:#283727;color:#daf8a1;font-weight:650;padding:8px 14px;border-radius:30px;font-size:.83rem}
+@media(min-width:761px){
+ [data-testid="stLayoutWrapper"]:has(> .st-key-daily-summary),[data-testid="stLayoutWrapper"]:has(> .st-key-dashboard-start),[data-testid="stLayoutWrapper"]:has(> .st-key-training-camera),[data-testid="stLayoutWrapper"]:has(> .st-key-training-guide),[data-testid="stLayoutWrapper"]:has(> [class*="st-key-exercise-card-"]){flex:1 1 auto!important;align-self:stretch!important}
+ div[data-testid="stHorizontalBlock"]:has(>div [class*="st-key-exercise-card-"]){align-items:stretch!important}
+ [class*="st-key-exercise-card-"]{flex:1 1 auto!important;height:auto!important}
+ [class*="st-key-exercise-card-"]>div[data-testid="stElementContainer"]:last-child{margin-top:auto!important}
+}
+@media(max-width:760px){
+ .block-container{padding:1.15rem .9rem 2.5rem!important}
+ .brand{font-size:1.42rem}.brand span{width:36px;height:36px;border-radius:10px;font-size:1.05rem}.brand-tagline{display:none}
+ .st-key-nav [role="group"]{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px!important}
+ .st-key-nav [role="group"] button{flex:auto!important;font-size:.83rem!important;min-height:42px!important;padding:8px 4px!important}
+ .hero-title{font-size:2.05rem!important;line-height:1.17!important}.eyebrow{margin:.55rem 0 .55rem!important}
+ :is(.st-key-training-controls,.st-key-training-camera,.st-key-training-guide,.st-key-training-progress,.st-key-daily-summary,.st-key-dashboard-start,.st-key-profile-details,.st-key-bmi-overview,.st-key-account-actions,.st-key-plan-picker,.st-key-login-card,[class*="st-key-plan-exercise-"],[class*="st-key-exercise-card-"]){padding:16px!important;row-gap:14px!important;border-radius:15px!important}
+ .st-key-daily-summary,.st-key-dashboard-start,.st-key-training-camera,.st-key-training-guide{flex:0 1 auto!important}
+ .st-key-training-camera .camera-placeholder{min-height:210px;max-height:290px;padding:20px;aspect-ratio:16/12}
+ .st-key-training-guide .movement-visual,.st-key-dashboard-start .movement-visual{max-height:235px}
+ .st-key-dashboard-metrics [data-testid="stHorizontalBlock"],.st-key-training-progress [data-testid="stHorizontalBlock"]{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important}
+ .st-key-progress-metrics [data-testid="stHorizontalBlock"]{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px!important}
+ :is(.st-key-dashboard-metrics,.st-key-training-progress,.st-key-progress-metrics) [data-testid="stColumn"]{width:100%!important;min-width:0!important}
+ :is(.st-key-dashboard-metrics,.st-key-training-progress,.st-key-progress-metrics) [data-testid="stMetric"]{padding:10px!important;min-height:85px!important}
+ :is(.st-key-dashboard-metrics,.st-key-training-progress,.st-key-progress-metrics) [data-testid="stMetricLabel"] p{font-size:.72rem!important;white-space:normal!important}
+ :is(.st-key-dashboard-metrics,.st-key-training-progress,.st-key-progress-metrics) [data-testid="stMetricValue"]{font-size:1.28rem!important}
+ .exercise-tile-info{min-height:0!important;gap:10px!important}.exercise-tile-info h3,.exercise-tile-info p{min-height:0!important}
+ .cal-grid{padding:6px;gap:4px}.cal-cell{min-height:65px;padding:5px}.cal-head{font-size:.66rem;padding:8px 0}.cal-cell small{font-size:.60rem}
+ .bmi-illustration{max-width:295px}
+ .plan-empty,.history-empty{min-height:165px;padding:18px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* Keep every card child in normal document flow. Stretch only the outer panel. */
+:is(.st-key-daily-summary,.st-key-dashboard-start,.st-key-training-camera,.st-key-training-guide)>[data-testid="stElementContainer"],:is(.st-key-daily-summary,.st-key-dashboard-start,.st-key-training-camera,.st-key-training-guide)>[data-testid="stLayoutWrapper"]{height:auto!important;min-height:0!important;flex:0 0 auto!important;display:block!important;width:100%!important}
+.st-key-daily-summary>div[data-testid="stElementContainer"]:last-child,.st-key-dashboard-start>div[data-testid="stElementContainer"]:last-child{margin-top:auto!important}
+.st-key-nav{width:100%!important}
+.st-key-nav [data-testid="stButtonGroup"]>div{max-width:100%!important}
+.st-key-dashboard-start .movement-visual{margin-block:3px!important}
+.st-key-dashboard-start [data-testid="stMarkdownContainer"] p{margin:3px 0 4px!important}
+[class*="st-key-plan-exercise-"] h3{font-size:1.25rem!important;padding:0!important;margin:0!important}
+[data-testid="stMultiSelect"] [data-baseweb="tag"]{color:#1b2415!important}
+[data-testid="stMultiSelect"] [data-baseweb="tag"] span{color:#1b2415!important}
+
+/* Explicit inter-element spacing avoids Streamlit collapsing adjacent markdown. */
+:is(.st-key-training-controls,.st-key-training-camera,.st-key-training-guide,.st-key-training-progress,.st-key-daily-summary,.st-key-dashboard-start,.st-key-profile-details,.st-key-bmi-overview,.st-key-account-actions,.st-key-plan-picker,.st-key-login-card,[class*="st-key-plan-exercise-"],[class*="st-key-exercise-card-"])> :is([data-testid="stElementContainer"],[data-testid="stLayoutWrapper"])+:is([data-testid="stElementContainer"],[data-testid="stLayoutWrapper"]){margin-top:12px!important}
+:is(.st-key-training-controls,.st-key-training-camera,.st-key-training-guide,.st-key-training-progress,.st-key-daily-summary,.st-key-dashboard-start,.st-key-profile-details,.st-key-bmi-overview,.st-key-account-actions,.st-key-plan-picker) >[data-testid="stElementContainer"]:has(.section-kicker)+[data-testid="stElementContainer"]{margin-top:4px!important}
+.st-key-daily-summary>div[data-testid="stElementContainer"]:last-child,.st-key-dashboard-start>div[data-testid="stElementContainer"]:last-child{margin-top:auto!important;padding-top:14px}
+.st-key-daily-summary .plan-empty{min-height:225px}
+.st-key-nav [data-testid="stButtonGroup"] div:has(>button[kind^="segmented_control"]){display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:7px!important;width:100%!important}
+.st-key-nav [data-testid="stButtonGroup"] div:has(>button[kind^="segmented_control"])>button{width:100%!important;min-width:0!important;justify-content:center}
+.stMarkdown a[href^="#"],[data-testid="stHeadingWithActionElements"] a{display:none!important}
+@media(max-width:760px){.st-key-nav [data-testid="stButtonGroup"] div:has(>button[kind^="segmented_control"]){grid-template-columns:repeat(3,minmax(0,1fr))!important}.st-key-daily-summary .plan-empty{min-height:185px}}
+
+/* Final BMI scale and photographic sign-in. */
+.bmi-status{padding:16px 18px;background:#1a211f;border:1px solid #536045;border-radius:15px;display:flex;flex-direction:column;gap:8px}
+.bmi-status span{font-size:.7rem;color:#b6c1bb;letter-spacing:.09em;font-weight:800}
+.bmi-status strong{font-size:1.25rem;color:#d1f866;font-weight:800;line-height:1.3}.bmi-status small{font-size:.85rem;color:#b6c1bb}
+.bmi-scale{padding:16px 22px 14px;background:#191f20;border:1px solid #42504a;border-radius:15px;margin:3px 0}
+.bmi-scale-rail{position:relative;padding-top:68px;margin:0 14px 14px}
+.bmi-track{display:grid;grid-template-columns:6.5fr 6.5fr 5fr 10fr;height:17px;border-radius:20px;overflow:hidden;gap:3px;background:#1b2323}
+.bmi-track span:nth-child(1){background:#70b7e8}.bmi-track span:nth-child(2){background:#b8eb74}.bmi-track span:nth-child(3){background:#f0b75c}.bmi-track span:nth-child(4){background:#ed8c89}
+.bmi-marker{position:absolute;left:var(--pos);top:0;transform:translateX(-50%);color:var(--marker);display:flex;align-items:center;flex-direction:column;width:56px;z-index:2;line-height:1}
+.bmi-marker svg{width:30px;height:32px;display:block}.bmi-marker b{font-size:.78rem;background:#111818;border:1px solid var(--marker);color:var(--marker);border-radius:7px;padding:5px 8px;white-space:nowrap;line-height:1.15}
+.bmi-marker i{display:block;height:15px;width:2px;background:var(--marker);box-shadow:0 0 7px var(--marker)}
+.bmi-ticks{position:relative;height:25px;color:#b4c0b8;font-size:.74rem;margin-top:8px}.bmi-ticks span{position:absolute;left:var(--tick);transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bmi-legend{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;border-top:1px solid #ffffff12;padding-top:14px}
+.bmi-legend>div{display:grid;grid-template-columns:10px minmax(0,1fr);column-gap:8px;row-gap:4px;align-items:center}
+.bmi-legend i{width:9px;height:9px;border-radius:50%;background:var(--swatch)}.bmi-legend b{font-size:.84rem;line-height:1.28;color:#eff5ee}.bmi-legend small{grid-column:2;font-size:.72rem;color:#b6c1bb}
+[data-testid="stAppViewContainer"]:has(.st-key-login-card) .block-container{min-height:100vh;padding-top:2.75rem!important;max-width:1320px!important}
+[data-testid="stAppViewContainer"]:has(.st-key-login-card) .st-key-login-card{background:linear-gradient(145deg,rgba(32,40,36,.98),rgba(25,31,31,.98))!important;border-color:#62705a!important;box-shadow:0 25px 65px #0007;padding:28px!important}
+[data-testid="stAppViewContainer"]:has(.st-key-login-card) .hero-title{text-shadow:0 2px 15px #0009;font-size:clamp(2.4rem,5vw,3.7rem)!important}
+[data-testid="stAppViewContainer"]:has(.st-key-login-card) .muted{color:#e0e8dd;text-shadow:0 1px 7px #000}
+[data-testid="stAppViewContainer"]:has(.st-key-login-card) .app-brand-bar{border-bottom-color:#ffffff30;margin-bottom:26px}
+[data-testid="stAppViewContainer"]:has(.st-key-login-card) [data-testid="stCaptionContainer"] p{color:#d8e2d6!important}
+@media(max-width:760px){
+ .bmi-scale{padding:13px 13px 12px}.bmi-scale-rail{margin:0 13px 8px}.bmi-legend{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .bmi-ticks{font-size:.65rem}.bmi-status{padding:13px}.bmi-legend b{font-size:.78rem}
+ [data-testid="stAppViewContainer"]:has(.st-key-login-card) .block-container{padding-top:1rem!important}
+ [data-testid="stAppViewContainer"]:has(.st-key-login-card) .st-key-login-card{padding:18px!important}
+ [data-testid="stAppViewContainer"]:has(.st-key-login-card) .hero-title{font-size:2.2rem!important}
+}
+
+/* A dedicated workout photo hero leaves the athlete visible above the headline. */
+.login-photo-hero{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:570px;width:100%;box-sizing:border-box;padding:30px;overflow:hidden;border:1px solid #46534a;border-radius:20px;box-shadow:0 15px 45px #0004;background:linear-gradient(180deg,rgba(10,15,16,.16) 0%,rgba(10,15,16,.04) 28%,rgba(10,15,16,.40) 50%,rgba(10,15,16,.91) 79%,rgba(10,15,16,.97) 100%),var(--gym-photo) center 38% / cover no-repeat,#18201e}
+.login-photo-copy{position:relative;max-width:100%;margin-top:auto}
+[data-testid="stAppViewContainer"]:has(.st-key-login-card) .login-photo-hero .hero-title{font-size:clamp(2rem,3.6vw,3.15rem)!important;margin:.2rem 0 .7rem!important;line-height:1.13!important}
+[data-testid="stAppViewContainer"]:has(.st-key-login-card) .login-photo-hero .eyebrow{margin:0 0 10px!important}
+[data-testid="stAppViewContainer"]:has(.st-key-login-card) .login-photo-hero .muted{font-size:.96rem;line-height:1.5;margin:.55rem 0 0!important;color:#e3ebe3}
+.login-photo-hero .feature-pills{margin:16px 0 0}
+@media(max-width:760px){.login-photo-hero{min-height:385px;padding:20px;background-position:center,58% 31%;border-radius:16px}.login-photo-hero .feature-pills{gap:6px}.login-photo-hero .feature-pills span{font-size:.73rem;padding:7px 9px}[data-testid="stAppViewContainer"]:has(.st-key-login-card) .login-photo-hero .hero-title{font-size:2rem!important}.login-photo-hero .muted{font-size:.88rem!important}}

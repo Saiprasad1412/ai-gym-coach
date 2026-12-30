@@ -1,5 +1,7 @@
 import os,time,streamlit as st
 from services.persistence.exercise_repository import register_email,authenticate,google_user
+from pathlib import Path
+from base64 import b64encode
 
 def _google_enabled():
     return bool(os.getenv("GYM_GOOGLE_CLIENT_ID") and os.getenv("GYM_GOOGLE_CLIENT_SECRET") and os.getenv("GYM_GOOGLE_COOKIE_SECRET"))
@@ -13,12 +15,15 @@ def render_login_wall():
             return True
         except ValueError as e:st.error(str(e));st.button("Sign out of Google session",on_click=st.logout);return False
         except Exception:st.error("Could not sign in. Try again.");st.button("Sign out of Google session",on_click=st.logout);return False
+    hero=Path(__file__).resolve().parents[2]/"static"/"gym-hero.webp"
+    uri="data:image/webp;base64,"+b64encode(hero.read_bytes()).decode() if hero.is_file() else ""
+    st.markdown('<div class="app-brand-bar"><div class="brand"><span>G</span> GymCoach <small>AI</small></div><div class="brand-tagline">PERSONAL TRAINING STUDIO</div></div>',unsafe_allow_html=True)
     left,right=st.columns([1.15,1],vertical_alignment="center",gap="large")
     with left:
-        st.markdown('<div class="eyebrow">YOUR PERSONAL TRAINING SPACE</div><h1 class="hero-title">Move with purpose.<br>Build your routine.</h1><p class="muted">AI-assisted training, personal daily goals and progress you can see. Practice at your own pace.</p><div class="feature-pills"><span>11 exercises</span><span>Private camera</span><span>Daily progress</span></div>',unsafe_allow_html=True)
+        st.markdown(f'<section class="login-photo-hero" style="--gym-photo:url({uri})"><div class="login-photo-copy"><div class="eyebrow">YOUR PERSONAL TRAINING SPACE</div><h1 class="hero-title">Move with purpose.<br>Build your routine.</h1><p class="muted">AI-assisted training, personal daily goals and progress you can see. Practice at your own pace.</p><div class="feature-pills"><span>11 exercises</span><span>Private camera</span><span>Daily progress</span></div></div></section>',unsafe_allow_html=True)
         st.caption("Video and pose landmarks stay on your device. Your selected profile and workout records are saved privately to your account.")
     with right:
-        with st.container(border=True):
+        with st.container(border=True,key="login-card"):
             st.subheader("Your training space")
             if _google_enabled():
                 if st.button("Continue with Google",width="stretch",key="google_login"):st.login()
@@ -39,6 +44,6 @@ def render_login_wall():
                     else:_session(user);st.rerun()
                 except ValueError as e:st.error(str(e))
                 except Exception:st.error("Could not access the account database. Try again shortly.")
-    st.caption("[Privacy policy](?page=privacy) | [Terms of use](?page=terms)")
+    st.caption("[Privacy policy](?page=privacy) | [Terms of use](?page=terms) · [Gym photo by Andrea Piacquadio](https://www.pexels.com/photo/determined-muscular-sportsman-exercising-with-dumbbell-3836878/)")
     return False
 
