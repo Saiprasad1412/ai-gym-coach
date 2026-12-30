@@ -4,7 +4,7 @@ from services.vision.browser_camera import camera,EXERCISE_IDS
 from services.auth.login_wall import render_login_wall
 from services.persistence.exercise_repository import init_db,save_workout
 from services.tracking.workout import Workout
-from services.ui.personal_pages import dashboard,planner,progress,profile,_launch
+from services.ui.personal_pages import dashboard,planner,progress,profile,_launch,_title
 from services.ui.movement_guides import motion_image,exercise_demo
 ROOT=Path(__file__).resolve().parent
 GUIDE={
@@ -31,8 +31,7 @@ def finish():
     st.session_state.workout=None;st.session_state.notice="Workout saved." if w and w.reps else "Workout ended."
 def start(exercise,sets,reps):st.session_state.workout=Workout(exercise,int(sets),int(reps))
 def guide():
-    st.markdown('<div class="eyebrow">MOVEMENT LIBRARY</div><h1 class="hero-title">Exercise library</h1>',unsafe_allow_html=True)
-    st.caption("Find a movement, view its form reference, and start training.")
+    _title("MOVEMENT LIBRARY","Exercise library","Find a movement, view its form reference, and start training.")
     exercises=list(GUIDE.items())
     for base in range(0,len(exercises),3):
         cols=st.columns(3,gap="medium")
@@ -54,7 +53,7 @@ def main():
     if not render_login_wall():return
     st.markdown('<div class="app-brand-bar"><div class="brand"><span>G</span> GymCoach <small>AI</small></div><div class="brand-tagline">YOUR TRAINING STUDIO <i>•</i> MOVE WITH INTENT</div></div>',unsafe_allow_html=True)
     w=st.session_state.get("workout")
-    nav=st.segmented_control("Navigation",["Dashboard","Training","Plan","Progress","Library","Profile"],default="Dashboard",disabled=bool(w),label_visibility="collapsed",key="nav")
+    nav=st.segmented_control("Navigation",["Dashboard","Training","Plan","Progress","Library","Profile"],default="Dashboard",disabled=bool(w),label_visibility="collapsed",key="nav",width="stretch")
     uid=st.session_state.user_id
     if not w:
         if nav=="Dashboard":dashboard(uid);return
@@ -67,12 +66,12 @@ def main():
                 st.markdown('<div class="section-kicker">ACCOUNT & SECURITY</div>',unsafe_allow_html=True)
                 st.subheader("Your session")
                 st.caption("Sign out when you are finished training. Your saved workouts and plan remain in your account.")
-                if st.button("Sign out",key="signout"):
+                if st.button("Sign out",key="signout",width="stretch"):
                     logged=bool(st.user.get("is_logged_in",False));st.session_state.clear()
                     if logged:st.logout()
                     else:st.rerun()
             return
-    st.markdown('<div class="eyebrow">TRAINING STUDIO</div><h1 class="hero-title">Train with intent.</h1><p class="muted">Set a goal, switch on your private camera, and follow real-time pose cues.</p>',unsafe_allow_html=True)
+    _title("TRAINING STUDIO","Train with intent.","Set a goal, switch on your private camera, and follow real-time pose cues.")
     if st.session_state.get("notice"):st.success(st.session_state.pop("notice"))
     with st.container(border=True,key="training-controls"):
         st.markdown('<div class="section-kicker">01 / SESSION SETUP</div>',unsafe_allow_html=True)

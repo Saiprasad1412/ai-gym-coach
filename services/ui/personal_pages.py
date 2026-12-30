@@ -1,4 +1,5 @@
 import calendar
+from html import escape
 from datetime import date,timedelta
 import streamlit as st
 import pandas as pd
@@ -7,8 +8,7 @@ from services.tracking.fitness import bmi,today,streak,TIMEZONES
 from services.ui.movement_guides import motion_image
 
 def _title(kicker,title,subtitle=""):
-    st.markdown(f'<div class="eyebrow">{kicker}</div><h1 class="hero-title">{title}</h1>',unsafe_allow_html=True)
-    if subtitle:st.caption(subtitle)
+    st.markdown(f'<header class="page-intro"><div class="eyebrow">{escape(kicker)}</div><h1 class="hero-title">{escape(title)}</h1><p class="page-description">{escape(subtitle)}</p></header>',unsafe_allow_html=True)
 def _launch(exercise=None,sets=None,target=None):
     st.session_state.nav="Training"
     if exercise:st.session_state.exercise=exercise;st.session_state.plan_sets=int(sets);st.session_state.plan_reps=int(target)
@@ -21,12 +21,12 @@ def profile(uid):
         st.subheader("Personal details")
         st.write("Email: ",p["email"] or "Legacy username account")
         if p["provider"]=="google":st.caption("Signed in using Google.")
-        with st.form("profile_form"):
+        with st.form("profile_form",border=False):
             name=st.text_input("Display name",value=p["display_name"],max_chars=60)
             use_metrics=st.checkbox("Save my height and weight to calculate BMI and approximate workout calories",value=bool(p["height_cm"] or p["weight_kg"]))
             a,b=st.columns(2);height=a.number_input("Height (cm)",80.0,250.0,float(p["height_cm"] or 170),.5);weight=b.number_input("Weight (kg)",20.0,350.0,float(p["weight_kg"] or 65),.5)
             tz=st.selectbox("Timezone",TIMEZONES,index=TIMEZONES.index(p["tz"]) if p["tz"] in TIMEZONES else 0)
-            if st.form_submit_button("Save profile",type="primary"):
+            if st.form_submit_button("Save profile",type="primary",width="stretch"):
                 try:save_profile(uid,name,height if use_metrics else None,weight if use_metrics else None,tz);st.success("Profile saved.");st.rerun()
                 except ValueError as e:st.error(str(e))
     p=get_profile(uid)
@@ -71,7 +71,7 @@ def _complete(row,plan):
 def dashboard(uid):
     p=get_profile(uid);rows=get_users_exercises(uid);ref=today(p["tz"]);current,run=_stats(rows,ref);plan=get_day_plan(uid,ref.isoformat());done=sum(any(_complete(r,i) for r in current) for i in plan)
     _title("TODAY","Your training dashboard","Your daily effort, routine, and progress in one place.")
-    st.write(f"Welcome, {p['display_name'] or 'athlete'}!")
+    st.markdown(f'<div class="day-welcome"><strong>Welcome, {escape(p["display_name"] or "athlete")}!</strong><span>{ref.strftime("%A, %d %B")}</span></div>',unsafe_allow_html=True)
     with st.container(key="dashboard-metrics"):
         c1,c2,c3=st.columns(3);c1.metric("Today's workouts",len(current));c2.metric("🔥 Day streak",run);values=[r["kcal"] for r in current if r["kcal"] is not None];c3.metric("Est. calories today",f"{sum(values):.0f} kcal" if values else "—")
     a,b=st.columns(2,gap="medium")
@@ -88,7 +88,7 @@ def dashboard(uid):
                     with st.container(key="dash-routine-"+str(i["exercise_name"]).replace(" ","-")):
                         pic,c,d=st.columns([1,2.7,1],vertical_alignment="center",gap="small")
                         with pic:motion_image(i["exercise_name"],compact=True)
-                        c.write(("✓ " if completed else "")+i["exercise_name"]);c.caption(f"{i['sets']} sets × {i['target']} "+("sec" if i["exercise_name"]=="Plank" else "reps"))
+                        with c:st.markdown(f'<div class="routine-title"><strong>{("✓ " if completed else "")+escape(i["exercise_name"])}</strong><small>{i["sets"]} sets × {i["target"]} {"sec" if i["exercise_name"]=="Plank" else "reps"}</small></div>',unsafe_allow_html=True)
                         d.button("Train",key="dash-"+i["exercise_name"],on_click=_launch,args=(i["exercise_name"],i["sets"],i["target"]),width="stretch")
             st.button("Edit today's plan",on_click=_plan_page,width="stretch")
     with b:
@@ -112,9 +112,14 @@ def planner(uid,exercises):
     if chosen:st.subheader("Set your targets")
     for index,ex in enumerate(chosen):
         with st.container(border=True,key=f"plan-exercise-{index}"):
-            pic,info=st.columns([1,2],vertical_alignment="center",gap="medium")
+            pic,info,a,b=st.columns([.95,1.35,1,1],vertical_alignment="center",gap="medium")
             with pic:motion_image(ex,compact=True)
-            info.subheader(ex);a,b=st.columns(2);old=targets.get(ex,{});sets=a.number_input("Sets",1,20,int(old.get("sets",3)),1,key=f"p-s-{day}-{ex}");target=b.number_input("Seconds per set" if ex=="Plank" else "Reps per set",1,180 if ex=="Plank" else 50,int(old.get("target",30 if ex=="Plank" else 10)),1,key=f"p-r-{day}-{ex}");entries.append((ex,int(sets),int(target)))
+            with info:
+                st.markdown(f'<div class="routine-title"><strong>{escape(ex)}</strong><small>Set your goal</small></div>',unsafe_allow_html=True)
+            old=targets.get(ex,{})
+            sets=a.number_input("Sets",1,20,int(old.get("sets",3)),1,key=f"p-s-{day}-{ex}")
+            target=b.number_input("Seconds per set" if ex=="Plank" else "Reps per set",1,180 if ex=="Plank" else 50,int(old.get("target",30 if ex=="Plank" else 10)),1,key=f"p-r-{day}-{ex}")
+            entries.append((ex,int(sets),int(target)))
     if st.button("Save daily plan",type="primary",width="stretch"):
         set_day_plan(uid,day.isoformat(),entries);st.success("Daily plan saved.")
     if saved:

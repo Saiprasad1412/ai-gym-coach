@@ -1,2 +1,15 @@
 :root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#f3f7f3;background:transparent;--accent:#c9f765;--muted:#a5b5b4;--line:#34474a}*{box-sizing:border-box}body{margin:0;padding:2px 0 6px;overscroll-behavior:none}.camera{position:relative;aspect-ratio:4/3;max-height:425px;display:grid;place-items:center;border:1px solid var(--line);border-radius:14px;background:#171b18;overflow:hidden}.camera video,.camera canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}.camera canvas{pointer-events:none}.placeholder{padding:23px;text-align:center}.placeholder .icon{color:var(--accent);font-size:3rem}.placeholder strong{display:block;font-size:1.05rem}.placeholder p{max-width:260px;color:var(--muted);font-size:.86rem;line-height:1.45}.badge{position:absolute;top:10px;left:10px;padding:7px 11px;background:#101919dd;border:1px solid #38544a;border-radius:9px;display:flex;align-items:center;gap:6px;font-size:.7rem;font-weight:750}.dot{width:8px;height:8px;background:var(--accent);border-radius:50%}.actions{display:flex;gap:10px;margin:12px 0}.actions button{flex:1;font:inherit;font-weight:750;padding:12px;border-radius:10px;background:var(--accent);color:#16231a;border:0;cursor:pointer}.actions button:last-child{background:#272d29;border:1px solid #34474a;color:#f3f7f3}.actions button:disabled{opacity:.42;cursor:not-allowed}.actions button:focus-visible{outline:3px solid #c9f765;outline-offset:2px}p#message{border:1px solid #344b38;background:#27352a;color:#d9e8dc;padding:12px;border-radius:10px;font-size:.85rem;line-height:1.45;min-height:48px;margin:8px 0}.metrics{display:flex;justify-content:space-between;color:var(--muted);font-size:.82rem;padding:3px 0}.metrics b{color:#f3f7f3;margin-left:5px}[hidden]{display:none!important}
 
+
+/* Match the polished training studio's action controls. */
+:root{--accent:#d1f866;--muted:#b7c5bc;--line:#46554a}
+.camera{border-radius:17px;border:1px solid #4e5f4c;background:#141c1a}
+.actions{gap:12px;margin:14px 0}.actions button{min-height:47px;border-radius:12px;font-size:.9rem;letter-spacing:-.01em;padding:12px 16px;transition:background .15s,border-color .15s}
+.actions button:first-child{background:#d1f866;color:#192014;box-shadow:0 3px 12px #a7dc3226}
+.actions button:first-child:not(:disabled):hover{background:#e2ffa6}
+.actions button:last-child{background:#1b2520;border:1px solid #64745a;color:#e0ecd8}
+.actions button:last-child:not(:disabled):hover{background:#34452d;border-color:#c9f765}
+.actions button:disabled{opacity:.45}.actions button:focus-visible{outline:2px solid #d1f866;outline-offset:2px}
+.badge{border-radius:10px;padding:8px 12px;background:#18241ee8;border-color:#687f4e}.dot{background:#d1f866}
+p#message{border:1px solid #455d42;background:#203129;border-radius:13px;color:#e5eee1;line-height:1.55;padding:13px}
+.metrics{font-size:.84rem;padding:5px 1px}.metrics b{font-weight:800;color:#eff8e8}
