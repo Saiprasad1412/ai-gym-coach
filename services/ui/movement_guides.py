@@ -1,6 +1,7 @@
 """Original lightweight vector movement guides; not a personal form assessment."""
 from base64 import b64encode
 from html import escape
+import json
 import streamlit as st
 
 # head, shoulders, hips, elbows, hands, knees, ankles (left/right).
@@ -145,3 +146,45 @@ def exercise_demo(exercise,active=False):
     animate=st.toggle("Play movement animation",value=True,key="demo_motion",help="Turn off to see a still illustration.")
     motion_image(exercise,animate=animate)
     st.caption(MOVES[exercise][1] + (" Hold rather than repeat." if exercise=="Plank" else " Use a comfortable pace."))
+
+# Original short instructions, matched to the existing movement illustrations.
+DEMO_STEPS={
+    "Squats":("Stand with feet about shoulder-width apart.","Sit hips back and down, keeping knees in line with toes.","Press through your feet to stand tall. Repeat slowly."),
+    "Push-ups":("Start in a high plank with hands under shoulders.","Bend your elbows and lower your chest with your body straight.","Press back to the starting position."),
+    "Biceps Curls (Dumbbell)":("Stand tall holding light dumbbells by your sides.","Keep elbows near your ribs and curl the weights toward your shoulders.","Lower them slowly without swinging."),
+    "Shoulder Press":("Hold light dumbbells at shoulder height with wrists straight.","Press upward comfortably without arching your back.","Lower the weights slowly to shoulder height."),
+    "Lunges":("Step one foot forward and stand tall.","Bend both knees within a comfortable range and keep the front knee aligned with the foot.","Push through your front foot to rise."),
+    "Jumping Jacks":("Stand tall with feet together and arms at your sides.","Step or jump feet apart as arms rise overhead.","Return to the start and land softly."),
+    "High Knees":("Stand upright with feet hip-width apart.","Lift one knee toward a comfortable height, then lower it.","Alternate legs at a controlled pace."),
+    "Lateral Raises":("Stand tall with light weights by your sides.","Lift arms out toward shoulder height with elbows slightly bent.","Lower them with control; avoid swinging."),
+    "Crunches":("Lie on your back, knees bent, feet on the floor.","Gently lift shoulders using your abdominal muscles.","Lower slowly without pulling your neck."),
+    "Glute Bridges":("Lie on your back with knees bent and feet planted.","Press through your feet and lift hips into a comfortable straight line.","Lower slowly without arching your back."),
+    "Plank":("Place elbows below shoulders and extend your legs.","Keep shoulders, hips and ankles in a comfortable straight line.","Breathe normally. Stop the hold when form becomes difficult."),
+}
+def narrated_demo_html(exercise):
+    # The original vector animation is seekable. Speech is initiated only by
+    # the viewer, with a written caption for every step and no external media.
+    script=json.dumps({"static":image_uri(exercise),"animated":svg(exercise,True),"steps":DEMO_STEPS[exercise]})
+    return """<!doctype html><html><head><meta charset="utf-8"><style>
+    *{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;background:#19241f;color:#f0f5eb}main{padding:13px;background:linear-gradient(145deg,#26362a,#19241f);border:1px solid #52684b;border-radius:15px}
+    .frame{display:grid;place-items:center;background:#17201b;border-radius:12px;padding:5px;overflow:hidden}.frame svg,.frame img{width:100%;height:245px;display:block;object-fit:contain}
+    .caption{margin-top:8px;min-height:44px;padding:9px 12px;background:#17251e;border-radius:8px;color:#e9f3df;font-size:13px;line-height:1.4;text-align:center}
+    .timebar{display:flex;align-items:center;gap:9px;margin:12px 0 10px}.timebar input{flex:1;min-width:0;accent-color:#d1f866;cursor:pointer}.timebar span{font-size:11px;color:#d2dfca;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .actions{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}button{border-radius:9px;padding:10px 12px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #627853;background:#26372c;color:#ecf5e2}#play{background:#d1f866;color:#1b281b;border-color:#d1f866;min-width:48px}button:disabled{opacity:.5;cursor:default}#status{font-size:11px;line-height:1.4;color:#c5d5bf;margin:10px 0 0;min-height:16px;text-align:center}
+    @media(max-width:480px){.frame svg,.frame img{height:185px}main{padding:10px}.actions{gap:5px}button{padding:9px 7px;font-size:12px}#play{min-width:44px}}
+    .actions button{display:grid;place-items:center;min-width:44px;height:44px;padding:8px 10px!important}.actions button svg{width:23px;height:23px;display:block}.actions #play svg{width:25px;height:25px}
+    </style></head><body><main><div class="frame" id="motion" aria-label="Animated exercise demonstration"></div><div class="caption" id="caption"></div><div class="timebar"><span id="elapsed">0:00</span><input id="seek" type="range" min="0" max="18" step=".1" value="0" aria-label="Seek demo"><span>0:18</span></div><div class="actions"><button id="back" aria-label="Back 5 seconds"></button><button id="play" aria-label="Play narrated demo"></button><button id="forward" aria-label="Forward 5 seconds"></button><button id="replay" aria-label="Replay"></button><button id="voice" aria-label="Mute" aria-pressed="false"></button></div><div id="status" role="status">Press play for a short spoken movement guide.</div></main>
+    <script>const data=CONFIG;const el=id=>document.getElementById(id),speech=window.speechSynthesis,DURATION=18;
+    el('motion').innerHTML=data.animated;const vector=el('motion').querySelector('svg');let playing=false,voice=true,current=0,started=0,timer=null,lastCue=-1,utterance=null;
+    const icons={play:'<path d="M7 4l14 8L7 20z" fill="currentColor" stroke="none"/>',pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',back:'<path d="M11 3a9 9 0 1 0 8.4 5.5M11 3l-4 4m4-4 4 4"/><text x="12" y="16" stroke="none" fill="currentColor" text-anchor="middle" font-size="10" font-weight="700">5</text>',forward:'<path d="M13 3a9 9 0 1 1-8.4 5.5M13 3l4 4m-4-4-4 4"/><text x="12" y="16" stroke="none" fill="currentColor" text-anchor="middle" font-size="10" font-weight="700">5</text>',replay:'<path d="M4 11a8.5 8.5 0 1 1 2.2 6.1M4 11V5m0 6h6"/>',voice:'<path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 8a5 5 0 0 1 0 8m3-11a9 9 0 0 1 0 14"/>',mute:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/>',};
+    function control(id,icon,label){const button=el(id);button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[icon]+'</svg>';button.setAttribute('aria-label',label);button.title=label}
+    control('back','back','Back 5 seconds');control('play','play','Play narrated demo');control('forward','forward','Forward 5 seconds');control('replay','replay','Replay');control('voice','voice','Mute');
+    function visual(t){if(vector?.setCurrentTime){vector.setCurrentTime(t);vector.pauseAnimations()}else{if(!el('motion').querySelector('img')){const img=document.createElement('img');img.src=data.static;img.alt='Movement illustration';el('motion').replaceChildren(img)}}}
+    function speakStep(i){if(!voice||!speech||!('SpeechSynthesisUtterance'in window))return; speech.cancel();utterance=new SpeechSynthesisUtterance(data.steps[i]);utterance.lang='en-US';utterance.rate=1;const voices=speech.getVoices(),v=voices.find(v=>v.localService&&v.lang.toLowerCase().startsWith('en'))||voices.find(v=>v.lang.toLowerCase().startsWith('en'));if(v)utterance.voice=v;utterance.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled')el('status').textContent='Voice unavailable. Follow the on-screen cue.'};speech.speak(utterance)}
+    function update(t){current=Math.max(0,Math.min(DURATION,t));visual(current);el('seek').value=current;el('elapsed').textContent='0:'+String(Math.floor(current)).padStart(2,'0');let i=Math.min(2,Math.floor(current/6));el('caption').textContent=data.steps[i];if(playing&&i!==lastCue){lastCue=i;speakStep(i)}}
+    function pause(finished=false){playing=false;clearInterval(timer);timer=null;if(speech)speech.cancel();control('play','play',finished?'Play again':'Resume demo');el('status').textContent=finished?'Demo complete. Replay to practice.':'Paused. Resume or seek to another point.'}
+    function play(){if(current>=DURATION)current=0;playing=true;lastCue=-1;started=performance.now()-current*1000;control('play','pause','Pause');el('status').textContent='Follow the animation and spoken cues.';update(current);clearInterval(timer);timer=setInterval(()=>{update((performance.now()-started)/1000);if(current>=DURATION)pause(true)},80)}
+    function seek(t){if(speech)speech.cancel();lastCue=-1;update(t);if(playing)started=performance.now()-current*1000;el('status').textContent=playing?'Follow the animation and spoken cues.':'Seeked. Press Resume to continue.'}
+    el('play').onclick=()=>playing?pause():play();el('back').onclick=()=>seek(current-5);el('forward').onclick=()=>seek(current+5);el('seek').oninput=e=>seek(Number(e.target.value));el('replay').onclick=()=>{seek(0);if(!playing)play()};el('voice').onclick=()=>{voice=!voice;control('voice',voice?'voice':'mute',voice?'Mute':'Unmute');el('voice').setAttribute('aria-pressed',String(!voice));if(!voice&&speech)speech.cancel();if(voice&&playing){lastCue=-1;update(current)}};
+    window.addEventListener('pagehide',()=>{clearInterval(timer);if(speech)speech.cancel()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause()});update(0);
+    </script></body></html>""".replace("CONFIG",script,1)

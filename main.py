@@ -1,13 +1,15 @@
 from pathlib import Path
+from datetime import date
 import streamlit as st
 import time,math
 from html import escape
 from services.vision.browser_camera import camera,EXERCISE_IDS
-from services.auth.login_wall import render_login_wall
-from services.persistence.exercise_repository import init_db,save_workout,save_routine_resume,clear_routine_resume
+from services.auth.login_wall import render_login_wall,change_password_dialog
+from services.persistence.exercise_repository import init_db,save_workout,save_routine_resume,clear_routine_resume,save_browser_timezone,get_profile
 from services.tracking.workout import Workout
 from services.ui.personal_pages import dashboard,planner,progress,profile,_launch,_title,_launch_plan,_plan_page,today_plan,_resume_plan,resume_for_today
-from services.ui.movement_guides import motion_image,exercise_demo
+from services.ui.movement_guides import motion_image,exercise_demo,DEMO_STEPS,narrated_demo_html
+from streamlit.components.v1 import html as component_html
 ROOT=Path(__file__).resolve().parent
 GUIDE={
  "Squats":("LOWER BODY","Stand side-on with hips, knees and ankles visible."),
@@ -66,7 +68,7 @@ def rest_timer():
     next_index=routine.next_pending() if routine else None
     next_name=escape(routine.entries[next_index][0]) if next_index is not None else "Next exercise"
     st.markdown(f'<div class="rest-visual"><span>EXERCISE COMPLETE</span><strong>{remaining:02d}<small> SEC</small></strong><small class="rest-next">Next: {next_name}</small></div>',unsafe_allow_html=True)
-    if remaining==0 and st.session_state.get("routine_auto",True):
+    if remaining==0:
         try:advance_routine(auto=True);st.rerun(scope="app")
         except Exception:st.error("Could not save yet. Use Continue next exercise to retry.")
 
@@ -157,6 +159,21 @@ def render_routine_navigation(routine):
         if st.button("Apply session changes",type="primary",width="stretch"):
             routine.edit_upcoming(entries);st.session_state.notice="Upcoming session exercises updated.";st.rerun()
 def start(exercise,sets,reps):st.session_state.workout=Workout(exercise,int(sets),int(reps))
+@st.dialog("Exercise guide",width="large")
+def library_demo(exercise):
+    area,_=GUIDE[exercise]
+    st.markdown(f'<div class="library-demo-heading"><span>{escape(area)} · MOVEMENT GUIDE</span><strong>{escape(exercise)}</strong><small>18-second narrated demonstration · no camera needed</small></div>',unsafe_allow_html=True)
+    component_html(narrated_demo_html(exercise),height=430,scrolling=False)
+    with st.container(key="library-demo-steps"):
+        st.subheader("How to perform")
+        for i,step in enumerate(DEMO_STEPS[exercise],1):
+            st.markdown(f'<div class="library-demo-step"><span>{i}</span><p>{escape(step)}</p></div>',unsafe_allow_html=True)
+    st.caption("Practice at a comfortable pace; stop if you experience pain or discomfort.")
+    close,train=st.columns(2,gap="medium")
+    if close.button("Back to library",width="stretch"):st.rerun()
+    if train.button("Train this exercise",type="primary",width="stretch"):
+        _launch(exercise,3,30 if exercise=="Plank" else 10);st.rerun()
+
 def guide():
     _title("MOVEMENT LIBRARY","Exercise library","Find a movement, view its form reference, and start training.")
     exercises=list(GUIDE.items())
@@ -167,22 +184,31 @@ def guide():
                 with st.container(border=True,key=f"exercise-card-{base+j}"):
                     motion_image(exercise)
                     st.markdown(f'<div class="exercise-tile-info"><div class="exercise-category">{area}</div><h3>{exercise}</h3><p>{text}</p></div>',unsafe_allow_html=True)
+                    if st.button("View guide",icon=":material/play_circle:",key="library-guide-"+exercise,type="primary",width="stretch"):library_demo(exercise)
                     st.button("Train",key="library-"+exercise,on_click=_launch,args=(exercise,3,30 if exercise=="Plank" else 10),width="stretch")
     st.caption("Pose estimates are not medical assessments. Stop if you experience pain or discomfort.")
-def main():
+def render_site():
     st.set_page_config(page_title="Gym Coach AI",page_icon="🏋",layout="wide",initial_sidebar_state="collapsed")
     css()
     if st.query_params.get("page") in ("privacy","terms"):
         from services.ui.public_info import render_public_info
         render_public_info(st.query_params.get("page"));return
-    try:database_ready("resume-v1")
+    try:database_ready("security-v1")
     except Exception:st.error("Workout database is temporarily unavailable. Please retry.");return
     if not render_login_wall():return
     st.markdown('<div class="app-brand-bar"><div class="brand"><span>G</span> GymCoach <small>AI</small></div><div class="brand-tagline">YOUR TRAINING STUDIO <i>•</i> MOVE WITH INTENT</div></div>',unsafe_allow_html=True)
     w=st.session_state.get("workout")
     nav=st.segmented_control("Navigation",["Dashboard","Training","Plan","Progress","Library","Profile"],default="Dashboard",disabled=bool(w),label_visibility="collapsed",key="nav",width="stretch") or "Dashboard"
     uid=st.session_state.user_id
+    if st.session_state.get("coach_voice_uid")!=uid:
+        st.session_state.coach_voice=bool(get_profile(uid)["coach_voice"]);st.session_state.coach_voice_uid=uid
     if not w:
+        tz=st.context.timezone
+        if tz and st.session_state.get("browser_timezone_synced")!=(uid,tz):
+            try:
+                if save_browser_timezone(uid,tz):st.session_state.browser_timezone_synced=(uid,tz)
+            except Exception:pass
+
         if nav!="Training":st.session_state.pop("quick_requested",None)
         if nav=="Training" and not st.session_state.get("quick_requested"):training_home(uid);return
         if nav=="Dashboard":dashboard(uid);return
@@ -192,27 +218,34 @@ def main():
         if nav=="Profile":
             profile(uid)
             with st.container(border=True,key="account-actions"):
-                st.markdown('<div class="section-kicker">ACCOUNT & SECURITY</div>',unsafe_allow_html=True)
-                st.subheader("Your session")
-                st.caption("Sign out when you are finished training. Your saved workouts and plan remain in your account.")
-                if st.button("Sign out",key="signout",width="stretch"):
-                    logged=bool(st.user.get("is_logged_in",False));st.session_state.clear()
-                    if logged:st.logout()
-                    else:st.rerun()
+                account=get_profile(uid)
+                info,action=st.columns([2.7,1.65],gap="medium",vertical_alignment="center")
+                with info:
+                    st.markdown('<div class="section-kicker">ACCOUNT & SECURITY</div>',unsafe_allow_html=True)
+                    st.subheader("Your session")
+                    st.caption("Your saved workouts stay in your account after sign-out.")
+                with action:
+                    if account["provider"]!="google":
+                        change,logout=st.columns(2,gap="small")
+                        if change.button("Change password",key="change-password",width="stretch"):change_password_dialog(uid)
+                    else:logout=st
+                    if logout.button("Sign out",icon=":material/logout:",key="signout",width="stretch"):
+                        logged=bool(st.user.get("is_logged_in",False));st.session_state.clear()
+                        if logged:st.logout()
+                        else:st.rerun()
+                if st.session_state.get("password_notice"):st.markdown(f'<div class="profile-saved-notice" role="status">{escape(st.session_state.pop("password_notice"))}</div>',unsafe_allow_html=True)
             return
-    _title("TRAINING STUDIO","Train with intent.","Set a goal, switch on your private camera, and follow real-time pose cues.")
+    if w or st.session_state.get("quick_requested"):
+        st.markdown('<header class="active-training-title"><div><span>TRAINING STUDIO</span><div class="active-training-heading" role="heading" aria-level="1">Train with intent.</div></div><p>Private camera · Real-time coaching</p></header>',unsafe_allow_html=True)
+    else:_title("TRAINING STUDIO","Train with intent.","Set a goal, switch on your private camera, and follow real-time pose cues.")
     notice_slot=st.empty()
     if st.session_state.get("notice"):notice_slot.success(st.session_state.pop("notice"))
     routine=st.session_state.get("routine")
     final_result=st.session_state.get("routine_result")
     if routine and w:
-        st.markdown(f"**Today's routine: Exercise {min(routine.index+1,len(routine.entries))} of {len(routine.entries)}**")
-        added=int(bool(w.complete and not final_result and routine.statuses[routine.index]!="completed"))
-        st.progress(min(1,(routine.completed+routine.skipped+added)/len(routine.entries)),text=f"{routine.completed+added} completed | {routine.skipped} skipped | {w.exercise}")
         next_index=routine.next_pending() if not final_result else None
-        st.caption("Next: "+routine.entries[next_index][0] if next_index is not None else "Last exercise in your routine.")
-        st.toggle("Auto-continue after rest",value=True,key="routine_auto")
-        st.caption("Default break: 15 seconds. Start the camera once; tracking pauses during breaks and resumes for the next exercise. Stop it anytime.")
+        next_text=f"Next: {escape(routine.entries[next_index][0])}" if next_index is not None else "Final exercise"
+        st.markdown(f'<div class="active-routine-line"><strong>Today&#39;s routine: Exercise {min(routine.index+1,len(routine.entries))} of {len(routine.entries)}</strong><span>{next_text}</span></div>',unsafe_allow_html=True)
         with st.container(key="routine-rest-slot"):
             if final_result:
                 with st.container(border=True,key="routine-finish"):
@@ -232,34 +265,38 @@ def main():
                         if st.button("Continue now",width="stretch",key="rest-skip"):
                             try:advance_routine();st.rerun()
                             except Exception:st.error("Could not save yet. Retry.")
-    with st.container(border=True,key="training-controls"):
-        st.markdown('<div class="section-kicker">CURRENT EXERCISE</div>' if w else '<div class="section-kicker">QUICK WORKOUT</div>',unsafe_allow_html=True)
-        st.subheader(w.exercise if w else "Choose your workout")
-        if w:
-            summary,coach,action=st.columns([1.4,1,1],vertical_alignment="center")
-            summary.caption(f"{w.sets} sets × {w.reps_per_set} "+("seconds" if w.exercise=="Plank" else "reps"))
-            with coach:st.toggle("Spoken coach cues",key="voice",value=True)
-            with action:
-                if routine:
+    if w:
+        with st.container(border=True,key="training-active-controls"):
+            if routine:summary,skip,end=st.columns([2.6,1,1],gap="small",vertical_alignment="center")
+            else:summary,end=st.columns([2.6,1.4],gap="small",vertical_alignment="center")
+            units="seconds" if w.exercise=="Plank" else "reps"
+            with summary:st.markdown(f'<div class="active-exercise-summary"><span>CURRENT EXERCISE</span><strong>{escape(w.exercise)}</strong><small>{w.sets} sets × {w.reps_per_set} {units}</small></div>',unsafe_allow_html=True)
+            if routine:
+                with skip:
                     if st.button(("Continue next exercise" if routine.next_pending() is not None else "Finish routine") if w.complete else "Skip exercise",type="primary" if w.complete else "secondary",width="stretch",key="routine-next",disabled=bool(final_result)):
                         try:advance_routine();st.rerun()
                         except Exception:st.error("Could not save yet. Retry before leaving.");return
+                with end:
                     if st.button("End routine",width="stretch",disabled=bool(final_result)):
                         try:finish();st.rerun()
                         except Exception:st.error("Could not save yet. Retry before leaving.");return
-                elif st.button("Finish & save workout",type="primary",width="stretch"):
-                    try:finish();st.rerun()
-                    except Exception:st.error("Could not save yet. Retry before leaving.");return
+            elif end.button("Finish & save workout",type="primary",width="stretch"):
+                try:finish();st.rerun()
+                except Exception:st.error("Could not save yet. Retry before leaving.");return
             exercise=w.exercise
-        else:
-            ex,c,d=st.columns([2,1,1],vertical_alignment="bottom")
-            exercise=ex.selectbox("Exercise",EXERCISE_OPTIONS,key="exercise")
+    else:
+        with st.container(border=True,key="training-quick-controls"):
+            exercise=st.session_state.get("exercise")
+            if exercise not in GUIDE:
+                st.button("Choose from library",on_click=lambda:st.session_state.update(nav="Library"),width="stretch")
+                return
+            summary,c,d,action=st.columns([1.75,1,1.2,1.2],gap="small",vertical_alignment="center")
+            with summary:
+                st.markdown(f'<div class="active-exercise-summary"><span>QUICK WORKOUT</span><strong>{escape(exercise)}</strong><small>Set your target</small></div>',unsafe_allow_html=True)
             sets=c.number_input("Sets",1,20,3,1,key="plan_sets")
             timed=exercise=="Plank"
             if "plan_reps" in st.session_state:st.session_state.plan_reps=max(1,min(180 if timed else 50,int(st.session_state.plan_reps)))
             reps=d.number_input("Seconds per set" if timed else "Reps per set",1,180 if timed else 50,30 if timed else 10,1,key="plan_reps")
-            coach,action=st.columns([2,1],vertical_alignment="center")
-            with coach:st.toggle("Spoken coach cues",key="voice",value=True)
             with action:
                 if st.button("Start workout",type="primary",width="stretch"):start(exercise,sets,reps);st.rerun()
     live,reference=st.columns([1.25,1],gap="medium")
@@ -272,7 +309,7 @@ def main():
                 st.caption("Your camera stays on this device. Only workout totals and tracked time are saved.")
             else:
                 st.caption(GUIDE[w.exercise][1])
-                result=camera(w,voice=st.session_state.get("voice",True),rest_until=st.session_state.get("rest_until",0),auto_start=False,routine_id=routine.id if routine else None,next_name=routine.entries[routine.next_pending()][0] if routine and not final_result and routine.next_pending() is not None else "",finished=("Workout completed successfully! Great work." if final_result["completed"]==final_result["total"] else f"Routine finished. {final_result['completed']} of {final_result['total']} exercises completed.") if final_result else "")
+                result=camera(w,voice=st.session_state.get("coach_voice",True),rest_until=st.session_state.get("rest_until",0),auto_start=False,routine_id=routine.id if routine else None,next_name=routine.entries[routine.next_pending()][0] if routine and not final_result and routine.next_pending() is not None else "",finished=("Workout completed successfully! Great work." if final_result["completed"]==final_result["total"] else f"Routine finished. {final_result['completed']} of {final_result['total']} exercises completed.") if final_result else "")
                 w.sync_browser(result)
                 if routine and not final_result and isinstance(result,dict) and result.get("session_id")==w.id and result.get("state")=="skip" and not w.complete:
                     try:advance_routine();st.rerun()
@@ -302,8 +339,16 @@ def main():
             c1,c2,c3=st.columns(3);c1.metric("Hold time (s)" if timed else "Total reps",f"{w.reps} / {w.total}");c2.metric("Sets",f"{w.completed_sets} / {w.sets}");c3.metric("Current set (s)" if timed else "Current set",f"{w.current} / {w.reps_per_set}")
             st.progress(w.reps/w.total,text="Workout complete" if w.complete else f"{int(w.reps/w.total*100)}% complete")
             if w.complete:st.success("Target reached! Finish and save your workout.")
-        if routine and w and not final_result:render_routine_navigation(routine)
+        if routine and w and not final_result:
+            added=int(bool(w.complete and routine.statuses[routine.index]!="completed"))
+            st.progress(min(1,(routine.completed+routine.skipped+added)/len(routine.entries)),text=f"{routine.completed+added} completed | {routine.skipped} skipped | {w.exercise}")
+            render_routine_navigation(routine)
     st.caption("AI coaching is approximate, not medical advice. Take breaks and stop if uncomfortable.")
+def site_footer():
+    st.markdown(f'<footer class="gym-footer" aria-label="GymCoach footer"><div class="footer-identity"><span class="footer-logo">G</span><div><strong>GymCoach AI</strong><small>Move with intent.</small></div></div><div class="footer-private">Camera processing stays on your device.</div><div class="footer-links"><a href="?page=privacy" target="_self">Privacy policy</a><a href="?page=terms" target="_self">Terms of use</a><small>&copy; {date.today().year} GymCoach AI</small></div></footer>',unsafe_allow_html=True)
+def main():
+    render_site()
+    site_footer()
 if __name__=="__main__":main()
 
 

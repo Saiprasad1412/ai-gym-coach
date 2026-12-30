@@ -135,6 +135,77 @@ class Tests(unittest.TestCase):
     db.set_day_plan(aid,day,[("Squats",1,5)])
     self.assertIsNone(db.get_routine_resume(aid,day));self.assertEqual(len(db.get_users_exercises(aid)),1)
    finally:db._DB_PATH=original
+ def test_reusable_plan_rolls_forward_and_empty_stays_empty(self):
+  original=db._DB_PATH
+  with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]/".local") as tmp:
+   db._DB_PATH=Path(tmp)/"test.db"
+   try:
+    db.init_db();a=db.register("carry-tester","LongPass123");b=db.register("other-carry","LongPass456")
+    aid,bid=a["id"],b["id"]
+    # Simulate an older nonempty plan without a plan-day marker.
+    with db.connection() as conn:conn.execute("INSERT INTO gym_daily_plan(user_id,day,exercise_name,sets,target,position) VALUES(?,?,?,?,?,?)",(aid,"2026-12-29","Squats",2,8,0))
+    self.assertEqual(db.get_day_plan(aid,"2026-12-30"),[{"exercise_name":"Squats","sets":2,"target":8}])
+    self.assertEqual(db.get_day_plan(bid,"2026-12-30"),[])
+    db.set_day_plan(aid,"2026-12-30",[("Plank",1,30),("Lunges",2,7)])
+    self.assertEqual([r["exercise_name"] for r in db.get_day_plan(aid,"2026-12-31")],["Plank","Lunges"])
+    self.assertEqual(db.get_day_plan(aid,"2026-12-29")[0]["exercise_name"],"Squats")
+    r=Routine([("Plank",1,30),("Lunges",2,7)]);db.save_routine_resume(aid,"2026-12-30",r.checkpoint())
+    self.assertIsNone(db.get_routine_resume(aid,"2026-12-31"))
+    db.set_day_plan(aid,"2026-12-31",[])
+    self.assertEqual(db.get_day_plan(aid,"2027-01-01"),[])
+    self.assertEqual(len(db.get_day_plan(aid,"2026-12-30")),2)
+    db.set_day_plan(aid,"2027-01-02",[("Push-ups",3,5)])
+    self.assertEqual(db.get_day_plan(aid,"2027-01-03"),[{"exercise_name":"Push-ups","sets":3,"target":5}])
+   finally:db._DB_PATH=original
+ def test_automatic_browser_timezone_preserves_profile_data(self):
+  from services.tracking.fitness import valid_timezone,today
+  original=db._DB_PATH
+  with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]/".local") as tmp:
+   db._DB_PATH=Path(tmp)/"test.db"
+   try:
+    db.init_db();a=db.register("timezone-tester","LongPass123")
+    aid=a["id"];db.save_profile(aid,"Athlete",170,65,"Asia/Kolkata")
+    self.assertTrue(valid_timezone("Europe/Paris"));self.assertFalse(valid_timezone("invalid/zone"))
+    self.assertTrue(db.save_browser_timezone(aid,"Europe/Paris"));self.assertFalse(db.save_browser_timezone(aid,"invalid/zone"))
+    p=db.get_profile(aid);self.assertEqual((p["display_name"],p["height_cm"],p["weight_kg"],p["tz"]),("Athlete",170,65,"Europe/Paris"))
+   finally:db._DB_PATH=original
+ def test_coach_voice_preference_is_account_scoped_and_default_on(self):
+  original=db._DB_PATH
+  with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]/".local") as tmp:
+   db._DB_PATH=Path(tmp)/"test.db"
+   try:
+    db.init_db();a=db.register("coach-test-a","LongPass123");b=db.register("coach-test-b","LongPass456")
+    self.assertEqual(db.get_profile(a["id"])["coach_voice"],1)
+    db.save_profile(a["id"],"Athlete",170,65,"Asia/Kolkata")
+    db.save_coach_voice(a["id"],False)
+    self.assertEqual(db.get_profile(a["id"])["coach_voice"],0)
+    self.assertEqual(db.get_profile(b["id"])["coach_voice"],1)
+    db.save_browser_timezone(a["id"],"Europe/Paris")
+    self.assertEqual(db.get_profile(a["id"])["coach_voice"],0)
+    self.assertEqual(db.get_profile(a["id"])["height_cm"],170)
+    db.save_coach_voice(a["id"],True);self.assertEqual(db.get_profile(a["id"])["coach_voice"],1)
+   finally:db._DB_PATH=original
+ def test_password_change_verification_and_session_version(self):
+  original=db._DB_PATH
+  with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]/".local") as tmp:
+   db._DB_PATH=Path(tmp)/"test.db"
+   try:
+    db.init_db();a=db.register_email("reset-a@example.invalid","OriginalPassword1");b=db.register_email("reset-b@example.invalid","OtherPassword1")
+    aid=a["id"];db.save_profile(aid,"Test",170,65,"Asia/Kolkata")
+    with self.assertRaises(ValueError):db.change_password(aid,"WrongPassword","NewPassword123")
+    self.assertEqual(db.change_password(aid,"OriginalPassword1","NewPassword123"),1)
+    self.assertIsNone(db.authenticate("reset-a@example.invalid","OriginalPassword1"))
+    self.assertEqual(db.authenticate("reset-a@example.invalid","NewPassword123")["credential_version"],1)
+    self.assertIsNotNone(db.authenticate("reset-b@example.invalid","OtherPassword1"))
+    google=db.google_user("reset-google","google-reset@example.invalid",True)
+    with self.assertRaises(ValueError):db.change_password(google["id"],"FakeCurrent123","NewPassword123")
+    self.assertEqual(db.credential_version(aid),1)
+    self.assertEqual(db.get_profile(aid)["height_cm"],170)
+    with self.assertRaises(ValueError):db.change_password(aid,"NewPassword123","NewPassword123")
+    self.assertEqual(db.change_password(aid,"NewPassword123","UniqueChanged123"),2)
+    self.assertIsNone(db.authenticate("reset-a@example.invalid","NewPassword123"))
+    self.assertIsNotNone(db.authenticate("reset-a@example.invalid","UniqueChanged123"))
+   finally:db._DB_PATH=original
  def test_invalid_targets(self):
   with self.assertRaises(ValueError):Workout("Squats",0,10)
  def test_accounts_history_deduplicate(self):

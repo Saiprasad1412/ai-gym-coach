@@ -3,8 +3,8 @@ from html import escape
 from datetime import date,timedelta
 import streamlit as st
 import pandas as pd
-from services.persistence.exercise_repository import get_profile,save_profile,get_users_exercises,get_day_plan,set_day_plan,get_routine_resume,clear_routine_resume
-from services.tracking.fitness import bmi,today,streak,TIMEZONES
+from services.persistence.exercise_repository import get_profile,save_profile,get_users_exercises,get_day_plan,set_day_plan,get_routine_resume,clear_routine_resume,save_coach_voice
+from services.tracking.fitness import bmi,today,streak
 from services.ui.movement_guides import motion_image
 from services.tracking.workout import Routine
 
@@ -55,22 +55,42 @@ def today_plan(uid):
     completed=[i["exercise_name"] for i in plan if any(_complete(r,i) for r in current)]
     return plan,completed
 
+def _coach_preference(uid):
+    enabled=bool(st.session_state.profile_coach_voice)
+    try:
+        save_coach_voice(uid,enabled)
+        st.session_state.coach_voice=enabled
+        st.session_state.coach_pref_notice="Coaching preference saved."
+    except Exception:
+        st.session_state.profile_coach_voice=bool(st.session_state.get("coach_voice",True))
+        st.session_state.coach_pref_error="Could not save preference. Please retry."
+
 def profile(uid):
     _title("YOUR ACCOUNT","Profile & BMI","Keep your information up to date. Height and weight are optional.")
     p=get_profile(uid)
+    name_label=p["display_name"] or "Athlete"
+    initials="".join(part[0].upper() for part in name_label.split()[:2]) or "A"
+    provider="Google account" if p["provider"]=="google" else "Email account" if p["email"] else "Username account"
+    st.markdown(f'<div class="profile-identity"><span class="profile-avatar">{escape(initials)}</span><div class="profile-identity-copy"><span>YOUR PERSONAL TRAINING SPACE</span><strong>{escape(name_label)}</strong><small>{escape(p["email"] or "Legacy username account")}</small></div><div class="profile-provider">{escape(provider)}</div></div>',unsafe_allow_html=True)
     with st.container(border=True,key="profile-details"):
         st.markdown('<div class="section-kicker">01 / YOUR DETAILS</div>',unsafe_allow_html=True)
         st.subheader("Personal details")
-        st.write("Email: ",p["email"] or "Legacy username account")
-        if p["provider"]=="google":st.caption("Signed in using Google.")
+        st.caption("Set your display name. Body measurements are optional.")
         with st.form("profile_form",border=False):
             name=st.text_input("Display name",value=p["display_name"],max_chars=60)
+            st.markdown('<div class="profile-section-divider"><strong>Body measurements</strong><span>OPTIONAL</span></div>',unsafe_allow_html=True)
             use_metrics=st.checkbox("Save my height and weight to calculate BMI and approximate workout calories",value=bool(p["height_cm"] or p["weight_kg"]))
-            a,b=st.columns(2);height=a.number_input("Height (cm)",80.0,250.0,float(p["height_cm"] or 170),.5);weight=b.number_input("Weight (kg)",20.0,350.0,float(p["weight_kg"] or 65),.5)
-            tz=st.selectbox("Timezone",TIMEZONES,index=TIMEZONES.index(p["tz"]) if p["tz"] in TIMEZONES else 0)
+            a,b=st.columns(2,gap="medium")
+            height=a.number_input("Height (cm)",80.0,250.0,float(p["height_cm"] or 170),.5)
+            weight=b.number_input("Weight (kg)",20.0,350.0,float(p["weight_kg"] or 65),.5)
+            st.caption("Your measurements are stored privately only if you enable the option above.")
             if st.form_submit_button("Save profile",type="primary",width="stretch"):
-                try:save_profile(uid,name,height if use_metrics else None,weight if use_metrics else None,tz);st.success("Profile saved.");st.rerun()
+                try:
+                    save_profile(uid,name,height if use_metrics else None,weight if use_metrics else None,p["tz"])
+                    st.session_state.profile_notice="Profile saved."
+                    st.rerun()
                 except ValueError as e:st.error(str(e))
+        if st.session_state.get("profile_notice"):st.markdown(f'<div class="profile-saved-notice" role="status">{escape(st.session_state.pop("profile_notice"))}</div>',unsafe_allow_html=True)
     p=get_profile(uid)
     with st.container(border=True,key="bmi-overview"):
         st.markdown('<div class="section-kicker">02 / BODY METRICS</div>',unsafe_allow_html=True)
@@ -81,9 +101,19 @@ def profile(uid):
             metric.metric("Body mass index",f"{value:.1f}")
             category,_,_= _bmi_category(value)
             status.markdown(f'<div class="bmi-status"><span>ADULT BMI CATEGORY (20+)</span><strong>{category}</strong><small>BMI = weight (kg) ÷ height (m)²</small></div>',unsafe_allow_html=True)
-        else:st.info("Save your height and weight to calculate BMI.")
+        else:st.markdown('<div class="profile-empty-metric"><strong>Your BMI will appear here</strong><span>Enable body measurements and save your profile to see your result.</span></div>',unsafe_allow_html=True)
         st.markdown(_bmi_scale(value),unsafe_allow_html=True)
         st.caption("For adults aged 20+. BMI is a screening measure, not a diagnosis or measure of body composition. The small figure is symbolic, not a prediction of your body shape. [CDC BMI categories](https://www.cdc.gov/bmi/adult-calculator/bmi-categories.html).")
+
+    with st.container(border=True,key="profile-coaching"):
+        info,action=st.columns([2.7,1.65],gap="medium",vertical_alignment="center")
+        with info:
+            st.markdown('<div class="section-kicker">03 / TRAINING PREFERENCES</div>',unsafe_allow_html=True)
+            st.subheader("Spoken coaching")
+            st.caption("Voice cues and recovery countdowns in every workout.")
+        with action:st.toggle("Spoken coaching",value=bool(p["coach_voice"]),key="profile_coach_voice",on_change=_coach_preference,args=(uid,),label_visibility="visible")
+        if st.session_state.get("coach_pref_notice"):st.markdown(f'<div class="profile-saved-notice" role="status">{escape(st.session_state.pop("coach_pref_notice"))}</div>',unsafe_allow_html=True)
+        if st.session_state.get("coach_pref_error"):st.error(st.session_state.pop("coach_pref_error"))
 
 def _bmi_category(value):
     if value<18.5:return "Underweight","#70b7e8",6
@@ -164,20 +194,17 @@ def _toggle_planned(key,exercise):
 
 def planner(uid,exercises):
     p=get_profile(uid);ref=today(p["tz"])
-    _title("PLAN YOUR TRAINING","Daily workout plan","Choose any combination, set a goal, and save your routine.")
-    with st.container(border=True,key="plan-picker"):
-        st.markdown('<div class="section-kicker">01 / BUILD A ROUTINE</div>',unsafe_allow_html=True)
-        st.subheader("Choose your training day")
-        day=st.date_input("Plan date",ref,width="stretch")
-        saved=get_day_plan(uid,day.isoformat());default=[r["exercise_name"] for r in saved];targets={r["exercise_name"]:r for r in saved}
-        key=f"visual-plan-{uid}-{day}"
-        if key not in st.session_state:st.session_state[key]=default
-        chosen=st.session_state[key]
-        st.caption("Select movements in the order you want to train. Tap a selected card again to remove it.")
+    _title("PLAN YOUR TRAINING","Daily workout plan","Choose your exercises once. Your saved routine is ready every day until you edit it.")
+    day=ref
+    saved=get_day_plan(uid,day.isoformat());default=[r["exercise_name"] for r in saved];targets={r["exercise_name"]:r for r in saved}
+    key=f"visual-plan-{uid}-{day}"
+    if key not in st.session_state:st.session_state[key]=default
+    chosen=st.session_state[key]
     st.subheader("Choose exercises")
-    for base in range(0,len(exercises),3):
-        cols=st.columns(3,gap="medium")
-        for offset,ex in enumerate(exercises[base:base+3]):
+    st.caption("Choose movements in your preferred order. Tap a selected card again to remove it.")
+    for base in range(0,len(exercises),4):
+        cols=st.columns(4,gap="small")
+        for offset,ex in enumerate(exercises[base:base+4]):
             with cols[offset]:
                 selected=ex in chosen
                 with st.container(border=True,key=f"plan-choice-{base+offset}"):
@@ -205,23 +232,25 @@ def progress(uid):
     _title("YOUR PROGRESS","Workout progress","Your activity, calendar, and saved training history.")
     with st.container(key="progress-metrics"):
         c1,c2,c3,c4=st.columns(4);c1.metric("Workouts",len(rows));c2.metric("Total reps",sum(r["reps"] for r in rows));c3.metric("Plank seconds",sum(r["hold_seconds"] for r in rows));c4.metric("🔥 Day streak",streak({r["local_day"] for r in rows},ref))
-    st.markdown('<div class="section-kicker">ACTIVITY CALENDAR</div>',unsafe_allow_html=True)
-    month=st.date_input("Calendar month",ref.replace(day=1))
-    by_day={}
-    for r in rows:
-        entry=by_day.setdefault(r["local_day"],{"n":0,"kcal":[]});entry["n"]+=1
-        if r["kcal"] is not None:entry["kcal"].append(r["kcal"])
-    st.subheader(month.strftime("%B %Y"))
-    cells=['<div class="cal-head">'+d+'</div>' for d in ("Mon","Tue","Wed","Thu","Fri","Sat","Sun")]
-    for week in calendar.Calendar().monthdayscalendar(month.year,month.month):
-        for d in week:
-            if not d:cells.append('<div class="cal-cell blank"></div>');continue
-            day=date(month.year,month.month,d).isoformat();record=by_day.get(day)
-            c="cal-cell "+("active" if record else "")+(" today" if day==ref.isoformat() else "")
-            label=f"<small>🔥 {record['n']}</small><small>~{sum(record['kcal']):.0f} kcal</small>" if record and record["kcal"] else (f"<small>🔥 {record['n']}</small><small>—</small>" if record else "")
-            cells.append(f'<div class="{c}"><b>{d}</b>{label}</div>')
-    st.markdown('<div class="cal-grid">'+''.join(cells)+'</div>',unsafe_allow_html=True)
-    st.caption("Calories are approximate adult MET-based estimates using your saved weight and valid tracked activity time. Older workouts or workouts without weight display no estimate. [Reference: Adult Compendium](https://pacompendium.com/conditioning-exercise/).")
+    with st.container(key="calendar-section"):
+        header,month_col=st.columns([1.65,1],gap="medium",vertical_alignment="center")
+        with header:st.subheader("Activity calendar")
+        with month_col:month=st.date_input("Calendar month",ref.replace(day=1),width="stretch")
+        by_day={}
+        for r in rows:
+            entry=by_day.setdefault(r["local_day"],{"n":0,"kcal":[]});entry["n"]+=1
+            if r["kcal"] is not None:entry["kcal"].append(r["kcal"])
+        st.markdown(f'<div class="calendar-month-heading"><strong>{month.strftime("%B %Y")}</strong><span>Workout days · estimated calories</span></div>',unsafe_allow_html=True)
+        cells=['<div class="cal-head">'+d+'</div>' for d in ("Mon","Tue","Wed","Thu","Fri","Sat","Sun")]
+        for week in calendar.Calendar().monthdayscalendar(month.year,month.month):
+            for d in week:
+                if not d:cells.append('<div class="cal-cell blank"></div>');continue
+                day=date(month.year,month.month,d).isoformat();record=by_day.get(day)
+                c="cal-cell "+("active" if record else "")+(" today" if day==ref.isoformat() else "")
+                label=f"<small>🔥 {record['n']}</small><small>~{sum(record['kcal']):.0f} kcal</small>" if record and record["kcal"] else (f"<small>🔥 {record['n']}</small><small>—</small>" if record else "")
+                cells.append(f'<div class="{c}"><b>{d}</b>{label}</div>')
+        st.markdown('<div class="cal-grid">'+''.join(cells)+'</div>',unsafe_allow_html=True)
+        st.caption("Calories are approximate adult MET-based estimates using your saved weight and valid tracked activity time. Older workouts or workouts without weight display no estimate. [Reference: Adult Compendium](https://pacompendium.com/conditioning-exercise/).")
     st.subheader("Workout history")
     if not rows:
         st.markdown('<div class="history-empty"><strong>Your first workout starts here.</strong><p>Completed sessions, exercise totals and approximate calories will appear in this history.</p></div>',unsafe_allow_html=True);return
