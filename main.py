@@ -177,9 +177,9 @@ def library_demo(exercise):
 def guide():
     _title("MOVEMENT LIBRARY","Exercise library","Find a movement, view its form reference, and start training.")
     exercises=list(GUIDE.items())
-    for base in range(0,len(exercises),3):
-        cols=st.columns(3,gap="medium")
-        for j,(exercise,(area,text)) in enumerate(exercises[base:base+3]):
+    for base in range(0,len(exercises),4):
+        cols=st.columns(4,gap="small")
+        for j,(exercise,(area,text)) in enumerate(exercises[base:base+4]):
             with cols[j]:
                 with st.container(border=True,key=f"exercise-card-{base+j}"):
                     motion_image(exercise)

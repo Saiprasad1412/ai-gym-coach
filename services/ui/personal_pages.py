@@ -148,7 +148,7 @@ def dashboard(uid):
     with st.container(key="dashboard-metrics"):
         c1,c2,c3=st.columns(3);c1.metric("Today's workouts",len(current));c2.metric("🔥 Day streak",run);values=[r["kcal"] for r in current if r["kcal"] is not None];c3.metric("Est. calories today",f"{sum(values):.0f} kcal" if values else "—")
     checkpoint=get_routine_resume(uid,ref.isoformat()) if plan else None
-    a,b=st.columns([1.15,1],gap="large")
+    a,b=st.columns([1.15,1],gap="small")
     with a:
         with st.container(border=True,key="daily-summary"):
             st.markdown('<div class="section-kicker">YOUR ROUTINE</div>',unsafe_allow_html=True)
@@ -160,10 +160,9 @@ def dashboard(uid):
                 for i in plan:
                     completed=any(_complete(r,i) for r in current)
                     with st.container(key="dash-routine-"+str(i["exercise_name"]).replace(" ","-")):
-                        pic,c,d,remove=st.columns([.9,2.3,1,.65],vertical_alignment="center",gap="small")
+                        pic,c,remove=st.columns([.9,3.3,.55],vertical_alignment="center",gap="small")
                         with pic:motion_image(i["exercise_name"],compact=True)
                         with c:st.markdown(f'<div class="routine-title"><strong>{("✓ " if completed else "")+escape(i["exercise_name"])}</strong><small>{i["sets"]} sets × {i["target"]} {"sec" if i["exercise_name"]=="Plank" else "reps"}</small></div>',unsafe_allow_html=True)
-                        d.button("Train",key="dash-"+i["exercise_name"],on_click=_launch,args=(i["exercise_name"],i["sets"],i["target"]),width="stretch")
                         remove.button("",icon=":material/delete_outline:",key="dash-delete-"+i["exercise_name"],help=f"Remove {i['exercise_name']} from today's plan",on_click=_remove_plan_entry,args=(uid,ref.isoformat(),i["exercise_name"]),width="content")
                 st.button("Edit today's plan",on_click=_plan_page,width="stretch")
     with b:
