@@ -1,5 +1,7 @@
 from pathlib import Path
 import streamlit as st
+import time,math
+from html import escape
 from services.vision.browser_camera import camera,EXERCISE_IDS
 from services.auth.login_wall import render_login_wall
 from services.persistence.exercise_repository import init_db,save_workout
@@ -23,12 +25,43 @@ EXERCISE_OPTIONS=list(GUIDE)
 def css():st.markdown("<style>"+(ROOT/"static"/"style.css").read_text(encoding="utf-8-sig")+"</style>",unsafe_allow_html=True)
 @st.cache_resource
 def database_ready():init_db();return True
-def finish():
+def _save_current():
     w=st.session_state.get("workout")
     if w and not w.saved:
         if w.reps:save_workout(st.session_state.user_id,w.id,w.exercise,0 if w.exercise=="Plank" else w.reps,w.completed_sets,w.seconds(),w.active_seconds,w.reps if w.exercise=="Plank" else 0)
         w.saved=True
+    return w
+def finish():
+    w=_save_current()
+    st.session_state.pop("routine",None);st.session_state.pop("routine_result",None)
+    st.session_state.pop("rest_until",None);st.session_state.pop("auto_camera",None)
     st.session_state.workout=None;st.session_state.notice="Workout saved." if w and w.reps else "Workout ended."
+def advance_routine(auto=False):
+    w=_save_current()
+    routine=st.session_state.routine
+    st.session_state.workout=routine.advance()
+    st.session_state.pop("rest_until",None)
+    st.session_state.auto_camera=bool(auto)
+    if st.session_state.workout is None:
+        st.session_state.routine_result={"completed":routine.completed,"skipped":routine.skipped,"total":len(routine.entries)}
+        st.session_state.workout=w
+    else:st.session_state.notice=f"{w.exercise} {'complete' if w.complete else 'skipped'}. Next: {st.session_state.workout.exercise}."
+def dismiss_routine():
+    st.session_state.pop("routine_result",None);st.session_state.pop("routine",None);st.session_state.pop("rest_until",None);st.session_state.pop("auto_camera",None)
+    st.session_state.workout=None;st.session_state.nav="Dashboard"
+
+@st.fragment(run_every="1s")
+def rest_timer():
+    until=st.session_state.get("rest_until")
+    if not until:return
+    remaining=max(0,math.ceil(until-time.time()))
+    routine=st.session_state.get("routine")
+    next_name=escape(routine.entries[routine.index+1][0]) if routine and routine.index+1<len(routine.entries) else "Next exercise"
+    st.markdown(f'<div class="rest-visual"><span>EXERCISE COMPLETE</span><strong>{remaining:02d}<small> SEC</small></strong><small class="rest-next">Next: {next_name}</small></div>',unsafe_allow_html=True)
+    if remaining==0 and st.session_state.get("routine_auto",True):
+        try:advance_routine(auto=True);st.rerun(scope="app")
+        except Exception:st.error("Could not save yet. Use Continue next exercise to retry.")
+
 def start(exercise,sets,reps):st.session_state.workout=Workout(exercise,int(sets),int(reps))
 def guide():
     _title("MOVEMENT LIBRARY","Exercise library","Find a movement, view its form reference, and start training.")
@@ -72,16 +105,51 @@ def main():
                     else:st.rerun()
             return
     _title("TRAINING STUDIO","Train with intent.","Set a goal, switch on your private camera, and follow real-time pose cues.")
-    if st.session_state.get("notice"):st.success(st.session_state.pop("notice"))
+    notice_slot=st.empty()
+    if st.session_state.get("notice"):notice_slot.success(st.session_state.pop("notice"))
+    routine=st.session_state.get("routine")
+    final_result=st.session_state.get("routine_result")
+    if routine and w:
+        st.markdown(f"**Today's routine: Exercise {min(routine.index+1,len(routine.entries))} of {len(routine.entries)}**")
+        st.progress(min(1,(routine.index+int(w.complete))/len(routine.entries)),text=f"{routine.completed+(int(w.complete) if not final_result else 0)} completed | {routine.skipped} skipped | {w.exercise}")
+        st.caption("Next: "+routine.entries[routine.index+1][0] if routine.index+1<len(routine.entries) else "Last exercise in your routine.")
+        st.toggle("Auto-continue after rest",value=True,key="routine_auto")
+        st.caption("Default break: 15 seconds. Start the camera once; tracking pauses during breaks and resumes for the next exercise. Stop it anytime.")
+        with st.container(key="routine-rest-slot"):
+            if final_result:
+                with st.container(border=True,key="routine-finish"):
+                    success=final_result["completed"]==final_result["total"]
+                    headline="Workout completed successfully!" if success else "Routine finished"
+                    symbol="✓" if success else "•"
+                    st.markdown(f'<div class="finish-visual"><div class="finish-medal">{symbol}</div><span>SESSION SUMMARY</span><h2>{headline}</h2><p>{final_result["completed"]} of {final_result["total"]} exercises completed</p><small>{final_result["skipped"]} skipped · Your tracked progress is saved.</small></div>',unsafe_allow_html=True)
+                    st.button("OK",type="primary",width="stretch",key="routine-ok",on_click=dismiss_routine)
+            elif st.session_state.get("rest_until"):
+                with st.container(border=True,key="routine-rest"):
+                    countdown,extend,skip=st.columns([1.2,1,1],gap="small",vertical_alignment="center")
+                    with countdown:rest_timer()
+                    with extend:
+                        if st.button("+10 seconds",width="stretch",key="rest-extend"):
+                            st.session_state.rest_until=max(time.time(),st.session_state.rest_until)+10;st.rerun()
+                    with skip:
+                        if st.button("Continue now",width="stretch",key="rest-skip"):
+                            try:advance_routine();st.rerun()
+                            except Exception:st.error("Could not save yet. Retry.")
     with st.container(border=True,key="training-controls"):
         st.markdown('<div class="section-kicker">01 / SESSION SETUP</div>',unsafe_allow_html=True)
         st.subheader("Build your workout")
         if w:
             summary,coach,action=st.columns([1.4,1,1],vertical_alignment="center")
             summary.write(w.exercise);summary.caption(f"{w.sets} sets × {w.reps_per_set} "+("seconds" if w.exercise=="Plank" else "reps"))
-            with coach:st.toggle("Spoken coach cues",key="voice",value=False)
+            with coach:st.toggle("Spoken coach cues",key="voice",value=True)
             with action:
-                if st.button("Finish & save workout",type="primary",width="stretch"):
+                if routine:
+                    if st.button(("Continue next exercise" if routine.index+1<len(routine.entries) else "Finish routine") if w.complete else "Skip exercise",type="primary" if w.complete else "secondary",width="stretch",key="routine-next",disabled=bool(final_result)):
+                        try:advance_routine();st.rerun()
+                        except Exception:st.error("Could not save yet. Retry before leaving.");return
+                    if st.button("End routine",width="stretch",disabled=bool(final_result)):
+                        try:finish();st.rerun()
+                        except Exception:st.error("Could not save yet. Retry before leaving.");return
+                elif st.button("Finish & save workout",type="primary",width="stretch"):
                     try:finish();st.rerun()
                     except Exception:st.error("Could not save yet. Retry before leaving.");return
             exercise=w.exercise
@@ -93,7 +161,7 @@ def main():
             if "plan_reps" in st.session_state:st.session_state.plan_reps=max(1,min(180 if timed else 50,int(st.session_state.plan_reps)))
             reps=d.number_input("Seconds per set" if timed else "Reps per set",1,180 if timed else 50,30 if timed else 10,1,key="plan_reps")
             coach,action=st.columns([2,1],vertical_alignment="center")
-            with coach:st.toggle("Spoken coach cues",key="voice",value=False)
+            with coach:st.toggle("Spoken coach cues",key="voice",value=True)
             with action:
                 if st.button("Start workout",type="primary",width="stretch"):start(exercise,sets,reps);st.rerun()
     live,reference=st.columns([1.25,1],gap="medium")
@@ -106,7 +174,20 @@ def main():
                 st.caption("Your camera stays on this device. Only workout totals and tracked time are saved.")
             else:
                 st.caption(GUIDE[w.exercise][1])
-                w.sync_browser(camera(w,voice=st.session_state.get("voice",False)))
+                result=camera(w,voice=st.session_state.get("voice",True),rest_until=st.session_state.get("rest_until",0),auto_start=False,routine_id=routine.id if routine else None,next_name=routine.entries[routine.index+1][0] if routine and routine.index+1<len(routine.entries) else "",finished=("Workout completed successfully! Great work." if final_result["completed"]==final_result["total"] else f"Routine finished. {final_result['completed']} of {final_result['total']} exercises completed.") if final_result else "")
+                w.sync_browser(result)
+                if routine and not final_result and isinstance(result,dict) and result.get("session_id")==w.id and result.get("state")=="skip" and not w.complete:
+                    try:advance_routine();st.rerun()
+                    except Exception:st.error("Could not save yet. Use Skip exercise to retry.")
+                if routine and not final_result and w.complete and isinstance(result,dict) and result.get("session_id")==w.id and result.get("state")=="complete":
+                    if not st.session_state.get("rest_until"):
+                        try:
+                            _save_current()
+                            if routine.index+1==len(routine.entries):advance_routine();st.rerun()
+                            st.session_state.rest_until=time.time()+15
+                            st.session_state.auto_camera=False
+                            st.rerun()
+                        except Exception:st.error("Could not save yet. Retry using Continue next exercise.")
     with reference:
         with st.container(border=True,key="training-guide"):
             st.markdown('<div class="section-kicker">03 / FORM REFERENCE</div>',unsafe_allow_html=True)

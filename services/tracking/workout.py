@@ -47,3 +47,26 @@ class Workout:
 
 
 
+
+
+@dataclass
+class Routine:
+    """A fixed, ordered snapshot of today's selected exercises."""
+    entries: list
+    index: int=0
+    completed: int=0
+    skipped: int=0
+    current_workout: Workout=None
+    id: str=""
+    def __post_init__(self):
+        if not self.entries:raise ValueError("Choose an exercise first")
+        self.entries=list(self.entries)
+        if not self.id:self.id=secrets.token_hex(16)
+        self.current_workout=Workout(*self.entries[0])
+    def advance(self):
+        if self.current_workout is None:return None
+        if self.current_workout.complete:self.completed+=1
+        else:self.skipped+=1
+        self.index+=1
+        self.current_workout=Workout(*self.entries[self.index]) if self.index<len(self.entries) else None
+        return self.current_workout

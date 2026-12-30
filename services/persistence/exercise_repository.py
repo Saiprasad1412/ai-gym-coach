@@ -29,7 +29,9 @@ def init_db():
         db.execute("CREATE TABLE IF NOT EXISTS gym_identities (provider TEXT NOT NULL,subject TEXT NOT NULL,user_id TEXT NOT NULL REFERENCES gym_users(id) ON DELETE CASCADE,email TEXT,PRIMARY KEY(provider,subject))")
         db.execute("CREATE TABLE IF NOT EXISTS gym_profiles (user_id TEXT PRIMARY KEY REFERENCES gym_users(id) ON DELETE CASCADE,display_name TEXT NOT NULL DEFAULT '',height_cm REAL,weight_kg REAL,tz TEXT NOT NULL DEFAULT 'Asia/Kolkata')")
         db.execute("CREATE TABLE IF NOT EXISTS gym_workout_details (workout_id TEXT PRIMARY KEY REFERENCES gym_workouts(id) ON DELETE CASCADE,active_seconds INTEGER NOT NULL DEFAULT 0,hold_seconds INTEGER NOT NULL DEFAULT 0,kcal REAL,local_day TEXT NOT NULL)")
-        db.execute("CREATE TABLE IF NOT EXISTS gym_daily_plan (user_id TEXT NOT NULL REFERENCES gym_users(id) ON DELETE CASCADE,day TEXT NOT NULL,exercise_name TEXT NOT NULL,sets INTEGER NOT NULL,target INTEGER NOT NULL,PRIMARY KEY(user_id,day,exercise_name))")
+        db.execute("CREATE TABLE IF NOT EXISTS gym_daily_plan (user_id TEXT NOT NULL REFERENCES gym_users(id) ON DELETE CASCADE,day TEXT NOT NULL,exercise_name TEXT NOT NULL,sets INTEGER NOT NULL,target INTEGER NOT NULL,position INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(user_id,day,exercise_name))")
+        if db.pg:db.execute("ALTER TABLE gym_daily_plan ADD COLUMN IF NOT EXISTS position INTEGER NOT NULL DEFAULT 0")
+        elif "position" not in {r["name"] for r in db.execute("PRAGMA table_info(gym_daily_plan)").fetchall()}:db.execute("ALTER TABLE gym_daily_plan ADD COLUMN position INTEGER NOT NULL DEFAULT 0")
 def normalize(x):return x.strip().lower()
 def _now():return datetime.now(timezone.utc).isoformat(timespec="seconds")
 def _digest(password,salt):return hashlib.pbkdf2_hmac("sha256",password.encode(),bytes.fromhex(salt),ITERATIONS).hex()
@@ -110,7 +112,7 @@ def set_day_plan(user_id,day,entries):
         if exercise not in MET or not 1<=sets<=20 or not (1<=target<=180 if exercise=="Plank" else 1<=target<=50):raise ValueError("Invalid plan target.")
     with connection() as db:
         db.execute("DELETE FROM gym_daily_plan WHERE user_id=? AND day=?",(user_id,day))
-        for exercise,sets,target in entries:db.execute("INSERT INTO gym_daily_plan(user_id,day,exercise_name,sets,target) VALUES(?,?,?,?,?)",(user_id,day,exercise,sets,target))
+        for position,(exercise,sets,target) in enumerate(entries):db.execute("INSERT INTO gym_daily_plan(user_id,day,exercise_name,sets,target,position) VALUES(?,?,?,?,?,?)",(user_id,day,exercise,sets,target,position))
 def get_day_plan(user_id,day):
-    with connection() as db:return [dict(r) for r in db.execute("SELECT exercise_name,sets,target FROM gym_daily_plan WHERE user_id=? AND day=? ORDER BY exercise_name",(user_id,day)).fetchall()]
+    with connection() as db:return [dict(r) for r in db.execute("SELECT exercise_name,sets,target FROM gym_daily_plan WHERE user_id=? AND day=? ORDER BY position,exercise_name",(user_id,day)).fetchall()]
 

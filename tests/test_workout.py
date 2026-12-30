@@ -2,7 +2,7 @@ import unittest,tempfile,os
 from pathlib import Path
 from types import SimpleNamespace
 from core.rep_counter import RepCounter,RULES,measure,angle
-from services.tracking.workout import Workout
+from services.tracking.workout import Workout,Routine
 from services.persistence import exercise_repository as db
 
 class Tests(unittest.TestCase):
@@ -58,7 +58,8 @@ class Tests(unittest.TestCase):
     db.save_profile(a["id"],"Tester A",170,60,"Asia/Kolkata")
     self.assertIsNone(db.get_profile(b["id"])["weight_kg"])
     self.assertEqual(db.get_profile(a["id"])["weight_kg"],60)
-    db.set_day_plan(a["id"],"2026-12-29",[("Plank",2,30),("Squats",3,10)])
+    db.set_day_plan(a["id"],"2026-12-29",[("Squats",3,10),("Plank",2,30)])
+    self.assertEqual([r["exercise_name"] for r in db.get_day_plan(a["id"],"2026-12-29")],["Squats","Plank"])
     self.assertEqual(len(db.get_day_plan(a["id"],"2026-12-29")),2)
     self.assertEqual(db.get_day_plan(b["id"],"2026-12-29"),[])
     db.save_workout(a["id"],"hold-session","Plank",0,1,45,30,30)
@@ -69,6 +70,21 @@ class Tests(unittest.TestCase):
     self.assertEqual(db.get_users_exercises(google["id"]),[])
    finally:db._DB_PATH=original
 
+ def test_routine_order_and_progress(self):
+  r=Routine([("Squats",1,3),("Plank",1,5),("Push-ups",2,4)])
+  self.assertEqual(r.current_workout.exercise,"Squats")
+  r.current_workout.reps=3
+  previous=r.current_workout.id
+  self.assertEqual(r.advance().exercise,"Plank")
+  self.assertNotEqual(r.current_workout.id,previous)
+  self.assertEqual(r.current_workout.total,5)
+  self.assertEqual(r.completed,1)
+  self.assertEqual(r.advance().exercise,"Push-ups")
+  self.assertEqual(r.completed,1)
+  self.assertEqual(r.skipped,1)
+  self.assertEqual(r.current_workout.total,8)
+  r.current_workout.reps=8
+  self.assertIsNone(r.advance());self.assertEqual(r.completed,2)
  def test_invalid_targets(self):
   with self.assertRaises(ValueError):Workout("Squats",0,10)
  def test_accounts_history_deduplicate(self):

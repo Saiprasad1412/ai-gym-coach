@@ -6,12 +6,20 @@ import pandas as pd
 from services.persistence.exercise_repository import get_profile,save_profile,get_users_exercises,get_day_plan,set_day_plan
 from services.tracking.fitness import bmi,today,streak,TIMEZONES
 from services.ui.movement_guides import motion_image
+from services.tracking.workout import Routine
 
 def _title(kicker,title,subtitle=""):
     st.markdown(f'<header class="page-intro"><div class="eyebrow">{escape(kicker)}</div><h1 class="hero-title">{escape(title)}</h1><p class="page-description">{escape(subtitle)}</p></header>',unsafe_allow_html=True)
 def _launch(exercise=None,sets=None,target=None):
     st.session_state.nav="Training"
     if exercise:st.session_state.exercise=exercise;st.session_state.plan_sets=int(sets);st.session_state.plan_reps=int(target)
+def _launch_plan(entries):
+    routine=Routine([(r["exercise_name"],r["sets"],r["target"]) for r in entries])
+    st.session_state.pop("rest_until",None);st.session_state.pop("auto_camera",None)
+    st.session_state.routine=routine
+    st.session_state.workout=routine.current_workout
+    st.session_state.nav="Training"
+
 def _plan_page():st.session_state.nav="Plan"
 def profile(uid):
     _title("YOUR ACCOUNT","Profile & BMI","Keep your information up to date. Height and weight are optional.")
@@ -97,7 +105,16 @@ def dashboard(uid):
             st.subheader("Ready to move?")
             motion_image(plan[0]["exercise_name"] if plan else "Squats")
             st.write("Start a guided session with private on-device pose tracking.")
-            st.button("Start a workout",type="primary",width="stretch",on_click=_launch)
+            remaining=[i for i in plan if not any(_complete(r,i) for r in current)]
+            if remaining:
+                st.button("Start today's routine",type="primary",width="stretch",on_click=_launch_plan,args=(remaining,))
+                st.caption(f"{len(remaining)} exercises in saved order. No repeated setup.")
+            elif plan:
+                st.success("Today's routine is complete!")
+                st.button("Repeat today's routine",type="primary",width="stretch",on_click=_launch_plan,args=(plan,))
+                st.button("Start a different workout",width="stretch",on_click=_launch)
+            else:
+                st.button("Start a workout",type="primary",width="stretch",on_click=_launch)
     st.caption("Train at your own pace. Rest days are part of a healthy routine.")
 def planner(uid,exercises):
     p=get_profile(uid);ref=today(p["tz"])
@@ -124,6 +141,7 @@ def planner(uid,exercises):
         set_day_plan(uid,day.isoformat(),entries);st.success("Daily plan saved.")
     if saved:
         st.divider();st.subheader("Your saved routine")
+        if day==ref:st.button("Start saved routine",type="primary",width="stretch",on_click=_launch_plan,args=(saved,))
         for r in saved:
             pic,a,b=st.columns([0.8,2,1],vertical_alignment="center")
             with pic:motion_image(r["exercise_name"],compact=True)
